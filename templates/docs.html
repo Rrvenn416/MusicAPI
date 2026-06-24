@@ -1,0 +1,1610 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>API 文档 - MusicAPI</title>
+    <style>
+        :root {
+            --c-bg: #fafafa;
+            --c-surface: #fff;
+            --c-border: #e8e8e8;
+            --c-text: #1a1a1a;
+            --c-text-secondary: #555;
+            --c-text-muted: #999;
+            --c-accent: #1a1a1a;
+            --c-accent-hover: #444;
+            --c-sidebar: #1a1a1a;
+            --c-sidebar-text: #ccc;
+            --c-sidebar-active: #fff;
+            --radius: 6px;
+            --transition: 0.15s ease;
+            --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            --font-mono: "SF Mono", "Cascadia Code", "Fira Code", Consolas, monospace;
+            --sidebar-w: 220px;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: var(--font);
+            background: var(--c-bg);
+            color: var(--c-text);
+            display: flex;
+            min-height: 100vh;
+            -webkit-font-smoothing: antialiased;
+            scroll-behavior: smooth;
+        }
+
+        /* ===== SIDEBAR ===== */
+        .sidebar {
+            width: var(--sidebar-w);
+            background: var(--c-sidebar);
+            color: var(--c-sidebar-text);
+            position: fixed;
+            top: 0;
+            left: 0;
+            bottom: 0;
+            display: flex;
+            flex-direction: column;
+            z-index: 100;
+            overflow-y: auto;
+        }
+
+        .sidebar-brand {
+            padding: 28px 24px 20px;
+            font-size: 20px;
+            font-weight: 700;
+            color: #fff;
+            letter-spacing: -0.3px;
+        }
+
+        .sidebar-brand span {
+            font-size: 11px;
+            font-weight: 400;
+            color: #777;
+            display: block;
+            margin-top: 2px;
+        }
+
+        .sidebar-nav {
+            list-style: none;
+            padding: 0 12px;
+            flex: 1;
+        }
+
+        .sidebar-nav li {
+            margin-bottom: 2px;
+        }
+
+        .sidebar-nav a {
+            display: flex;
+            align-items: center;
+            padding: 10px 14px;
+            border-radius: 6px;
+            color: #aaa;
+            text-decoration: none;
+            font-size: 13px;
+            font-weight: 500;
+            transition: all var(--transition);
+            cursor: pointer;
+        }
+
+        .sidebar-nav a .icon {
+            width: 20px;
+            margin-right: 10px;
+            font-size: 14px;
+            text-align: center;
+            flex-shrink: 0;
+        }
+
+        .sidebar-nav a:hover {
+            background: rgba(255,255,255,0.06);
+            color: #ddd;
+        }
+
+        .sidebar-nav a.active {
+            background: rgba(255,255,255,0.12);
+            color: #fff;
+        }
+
+        .sidebar-section {
+            padding: 16px 24px 4px;
+            font-size: 10px;
+            font-weight: 600;
+            color: #555;
+            text-transform: uppercase;
+            letter-spacing: 0.8px;
+        }
+
+        .sidebar-toc {
+            list-style: none;
+            padding: 0 12px;
+        }
+
+        .sidebar-toc li {
+            margin-bottom: 1px;
+        }
+
+        .sidebar-toc a {
+            display: block;
+            padding: 7px 14px;
+            border-radius: 4px;
+            color: #999;
+            text-decoration: none;
+            font-size: 12px;
+            transition: all var(--transition);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .sidebar-toc a:hover {
+            background: rgba(255,255,255,0.06);
+            color: #ddd;
+        }
+
+        .sidebar-toc a.active {
+            color: #fff;
+            background: rgba(255,255,255,0.1);
+        }
+
+        .sidebar-footer {
+            padding: 14px 24px;
+            font-size: 10px;
+            color: #555;
+            border-top: 1px solid rgba(255,255,255,0.06);
+        }
+
+        /* ===== MAIN ===== */
+        .main {
+            margin-left: var(--sidebar-w);
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+        }
+
+        .main-content {
+            flex: 1;
+            padding: 32px 40px 0;
+            max-width: 900px;
+            width: 100%;
+        }
+
+        .page-title {
+            font-size: 26px;
+            font-weight: 700;
+            margin-bottom: 4px;
+            letter-spacing: -0.3px;
+        }
+
+        .page-subtitle {
+            font-size: 13px;
+            color: var(--c-text-muted);
+            margin-bottom: 8px;
+        }
+
+        .base-url {
+            display: inline-block;
+            font-size: 12px;
+            font-family: var(--font-mono);
+            color: var(--c-text-muted);
+            background: #f3f3f3;
+            padding: 3px 8px;
+            border-radius: 3px;
+            margin-bottom: 32px;
+        }
+
+        /* ===== SECTION ===== */
+        .doc-section {
+            margin-bottom: 42px;
+            padding-top: 16px;
+            scroll-margin-top: 24px;
+        }
+
+        .section-title {
+            font-size: 20px;
+            font-weight: 700;
+            margin-bottom: 6px;
+            padding-bottom: 8px;
+            border-bottom: 1px solid var(--c-border);
+            letter-spacing: -0.2px;
+        }
+
+        .section-desc {
+            font-size: 13px;
+            color: var(--c-text-muted);
+            margin-bottom: 20px;
+            line-height: 1.6;
+        }
+
+        /* ===== ENDPOINT CARD ===== */
+        .endpoint-card {
+            background: var(--c-surface);
+            border: 1px solid var(--c-border);
+            border-radius: 8px;
+            overflow: hidden;
+            margin-bottom: 24px;
+            scroll-margin-top: 24px;
+        }
+
+        .endpoint-header {
+            display: flex;
+            align-items: center;
+            padding: 14px 20px;
+            border-bottom: 1px solid var(--c-border);
+            gap: 12px;
+        }
+
+        .endpoint-method {
+            display: inline-flex;
+            align-items: center;
+            padding: 3px 10px;
+            font-size: 11px;
+            font-weight: 700;
+            font-family: var(--font-mono);
+            border-radius: 4px;
+            letter-spacing: 0.5px;
+            text-transform: uppercase;
+        }
+
+        .method-get {
+            background: #eaf4ea;
+            color: #2d7a2d;
+        }
+
+        .method-post {
+            background: #fdf0d5;
+            color: #a0681a;
+        }
+
+        .endpoint-path {
+            font-size: 14px;
+            font-family: var(--font-mono);
+            font-weight: 600;
+            color: var(--c-text);
+            flex: 1;
+        }
+
+        .endpoint-name {
+            font-size: 12px;
+            color: var(--c-text-muted);
+            flex-shrink: 0;
+        }
+
+        .endpoint-body {
+            padding: 0;
+        }
+
+        /* Table inside endpoint */
+        .param-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 13px;
+        }
+
+        .param-table th {
+            text-align: left;
+            padding: 8px 20px;
+            font-size: 11px;
+            font-weight: 600;
+            color: var(--c-text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            background: #fafafa;
+            border-bottom: 1px solid var(--c-border);
+        }
+
+        .param-table td {
+            padding: 8px 20px;
+            border-bottom: 1px solid #f0f0f0;
+            vertical-align: top;
+        }
+
+        .param-table tr:last-child td {
+            border-bottom: none;
+        }
+
+        .param-table .param-name {
+            font-family: var(--font-mono);
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--c-text);
+        }
+
+        .param-table .param-type {
+            font-size: 11px;
+            font-family: var(--font-mono);
+            color: var(--c-text-muted);
+        }
+
+        .param-table .param-required {
+            font-size: 11px;
+        }
+
+        .param-table .param-desc {
+            color: var(--c-text-secondary);
+            line-height: 1.5;
+        }
+
+        .badge-required {
+            display: inline-block;
+            padding: 1px 6px;
+            font-size: 10px;
+            font-weight: 700;
+            border-radius: 3px;
+            background: #fde8e8;
+            color: #c0392b;
+            text-transform: uppercase;
+        }
+
+        .badge-optional {
+            display: inline-block;
+            padding: 1px 6px;
+            font-size: 10px;
+            font-weight: 600;
+            border-radius: 3px;
+            background: #eef2f7;
+            color: #666;
+            text-transform: uppercase;
+        }
+
+        /* Code blocks */
+        .code-block {
+            margin: 0;
+            padding: 16px 20px;
+            background: #1e1e1e;
+            overflow-x: auto;
+            border-bottom: 1px solid var(--c-border);
+        }
+
+        .code-block:last-child {
+            border-bottom: none;
+            border-radius: 0 0 7px 7px;
+        }
+
+        .code-block pre {
+            margin: 0;
+            font-family: var(--font-mono);
+            font-size: 13px;
+            line-height: 1.7;
+            color: #d4d4d4;
+            white-space: pre-wrap;
+            word-break: break-word;
+        }
+
+        .code-block-title {
+            padding: 10px 20px;
+            font-size: 11px;
+            font-weight: 600;
+            color: var(--c-text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            background: #fafafa;
+            border-bottom: 1px solid var(--c-border);
+        }
+
+        /* JSON syntax highlighting */
+        .json-key { color: #9cdcfe; }
+        .json-string { color: #ce9178; }
+        .json-number { color: #b5cea8; }
+        .json-bool { color: #569cd6; }
+
+        /* Quality table */
+        .quality-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 13px;
+            margin: 12px 0;
+        }
+
+        .quality-table th {
+            text-align: left;
+            padding: 8px 20px;
+            font-size: 11px;
+            font-weight: 600;
+            color: var(--c-text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            background: #fafafa;
+            border-bottom: 1px solid var(--c-border);
+        }
+
+        .quality-table td {
+            padding: 8px 20px;
+            border-bottom: 1px solid #f0f0f0;
+        }
+
+        .quality-table code {
+            font-family: var(--font-mono);
+            font-size: 13px;
+            background: #f3f3f3;
+            padding: 2px 6px;
+            border-radius: 3px;
+        }
+
+        .vip-tag {
+            display: inline-block;
+            padding: 1px 6px;
+            font-size: 10px;
+            font-weight: 600;
+            border-radius: 3px;
+            background: #fff3cd;
+            color: #856404;
+            margin-left: 4px;
+        }
+
+        /* Error status codes */
+        .status-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 13px;
+            margin: 12px 0;
+        }
+
+        .status-table th {
+            text-align: left;
+            padding: 8px 20px;
+            font-size: 11px;
+            font-weight: 600;
+            color: var(--c-text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            background: #fafafa;
+            border-bottom: 1px solid var(--c-border);
+        }
+
+        .status-table td {
+            padding: 8px 20px;
+            border-bottom: 1px solid #f0f0f0;
+        }
+
+        .status-table code {
+            font-family: var(--font-mono);
+            font-size: 13px;
+            font-weight: 600;
+        }
+
+        /* URL format list */
+        .url-list {
+            list-style: none;
+            padding: 0;
+            margin: 8px 0;
+        }
+
+        .url-list li {
+            padding: 4px 0;
+            font-size: 13px;
+            font-family: var(--font-mono);
+            color: var(--c-text-secondary);
+        }
+
+        .url-list li::before {
+            content: '# ';
+            color: var(--c-text-muted);
+        }
+
+        /* Inline code */
+        code.inline {
+            font-family: var(--font-mono);
+            font-size: 12px;
+            background: #f3f3f3;
+            padding: 1px 5px;
+            border-radius: 3px;
+            color: var(--c-text-secondary);
+        }
+
+        /* Footer */
+        .page-footer {
+            text-align: center;
+            padding: 32px 40px 24px;
+            margin-top: auto;
+            font-size: 12px;
+            color: var(--c-text-muted);
+            line-height: 1.8;
+        }
+
+        .footer-links {
+            margin-top: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+        }
+
+        .footer-links a {
+            font-size: 14px;
+            font-weight: 500;
+            color: var(--c-text-muted);
+            text-decoration: none;
+            transition: color 0.35s ease;
+        }
+
+        .footer-links a:hover {
+            color: var(--c-text);
+        }
+
+        .link-sep { color: var(--c-border); }
+
+        /* To-top button */
+        .to-top {
+            position: fixed;
+            bottom: 28px;
+            right: 28px;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            border: 1px solid var(--c-border);
+            background: var(--c-surface);
+            cursor: pointer;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+            z-index: 200;
+            transition: all var(--transition);
+        }
+
+        .to-top:hover {
+            background: #f0f0f0;
+            border-color: #ccc;
+        }
+
+        .to-top.visible {
+            display: flex;
+        }
+
+        /* ===== TEST PANEL ===== */
+        .test-toggle {
+            font-size: 11px;
+            padding: 3px 12px;
+            border-radius: 4px;
+            cursor: pointer;
+            background: transparent;
+            color: var(--c-text-muted);
+            border: 1px solid var(--c-border);
+            font-family: var(--font);
+            font-weight: 500;
+            transition: all var(--transition);
+            flex-shrink: 0;
+        }
+        .test-toggle:hover {
+            background: var(--c-accent);
+            color: #fff;
+            border-color: var(--c-accent);
+        }
+        .test-toggle.active {
+            background: var(--c-accent);
+            color: #fff;
+            border-color: var(--c-accent);
+        }
+        .test-panel {
+            display: none;
+            padding: 20px;
+            border-top: 1px solid var(--c-border);
+            background: #fafafa;
+        }
+        .test-panel.open {
+            display: block;
+        }
+        .test-form {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            align-items: flex-end;
+            margin-bottom: 16px;
+        }
+        .test-field {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+        .test-field label {
+            font-size: 10px;
+            font-weight: 600;
+            color: var(--c-text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        .test-field input, .test-field select {
+            padding: 7px 10px;
+            font-size: 13px;
+            font-family: var(--font);
+            border: 1px solid var(--c-border);
+            border-radius: 4px;
+            outline: none;
+            background: #fff;
+            color: var(--c-text);
+            min-width: 140px;
+        }
+        .test-field input:focus, .test-field select:focus {
+            border-color: #999;
+        }
+        .test-send {
+            padding: 7px 18px;
+            font-size: 12px;
+            font-weight: 600;
+            font-family: var(--font);
+            background: var(--c-accent);
+            color: #fff;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: all var(--transition);
+            height: 34px;
+        }
+        .test-send:hover {
+            background: var(--c-accent-hover);
+        }
+        .test-send:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+        .test-response {
+            display: none;
+        }
+        .test-response.visible {
+            display: block;
+        }
+        .test-response-header {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 8px;
+        }
+        .test-status-badge {
+            display: inline-flex;
+            align-items: center;
+            padding: 2px 8px;
+            font-size: 11px;
+            font-weight: 700;
+            font-family: var(--font-mono);
+            border-radius: 3px;
+        }
+        .test-status-2xx {
+            background: #eaf4ea;
+            color: #2d7a2d;
+        }
+        .test-status-4xx {
+            background: #fde8e8;
+            color: #c0392b;
+        }
+        .test-status-5xx {
+            background: #fde8e8;
+            color: #c0392b;
+        }
+        .test-time {
+            font-size: 11px;
+            color: var(--c-text-muted);
+        }
+        .test-response-body {
+            background: #1e1e1e;
+            padding: 14px 18px;
+            border-radius: 6px;
+            overflow-x: auto;
+            max-height: 400px;
+            overflow-y: auto;
+        }
+        .test-response-body pre {
+            margin: 0;
+            font-family: var(--font-mono);
+            font-size: 12px;
+            line-height: 1.6;
+            color: #d4d4d4;
+            white-space: pre-wrap;
+            word-break: break-word;
+        }
+        .test-response-body .json-key { color: #9cdcfe; }
+        .test-response-body .json-string { color: #ce9178; }
+        .test-response-body .json-number { color: #b5cea8; }
+        .test-response-body .json-boolean { color: #569cd6; }
+        .test-response-body .json-null { color: #569cd6; }
+
+        @media (max-width: 768px) {
+            .sidebar { width: 56px; }
+            .sidebar-brand { padding: 20px 12px 16px; font-size: 15px; }
+            .sidebar-brand span { display: none; }
+            .sidebar-nav a { padding: 10px; justify-content: center; }
+            .sidebar-nav a .icon { margin-right: 0; }
+            .sidebar-nav a .label { display: none; }
+            .sidebar-section { display: none; }
+            .sidebar-toc { display: none; }
+            .sidebar-footer { display: none; }
+            .main { margin-left: 56px; }
+            .main-content { padding: 20px 16px 0; }
+            .endpoint-header { flex-wrap: wrap; }
+            .to-top { bottom: 16px; right: 16px; }
+            .test-form { flex-direction: column; }
+            .test-field input, .test-field select { min-width: 100%; }
+        }
+    </style>
+</head>
+<body>
+
+    <aside class="sidebar">
+        <div class="sidebar-brand">
+            MusicAPI
+            <span>接口文档</span>
+        </div>
+        <ul class="sidebar-nav">
+            <li><a href="/">
+                <span class="icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg></span>
+                <span class="label">返回首页</span>
+            </a></li>
+        </ul>
+        <div class="sidebar-section">文档目录</div>
+        <ul class="sidebar-toc">
+            <li><a href="#section-apikey">API Key</a></li>
+            <li><a href="#section-music">音乐 API</a></li>
+            <li><a href="#ep-health">健康检查</a></li>
+            <li><a href="#ep-song">单曲解析</a></li>
+            <li><a href="#ep-search">歌曲搜索</a></li>
+            <li><a href="#ep-playlist">歌单解析</a></li>
+            <li><a href="#ep-album">专辑解析</a></li>
+            <li><a href="#ep-download">音乐下载</a></li>
+            <li><a href="#ep-stream">音频流代理</a></li>
+            <li><a href="#ep-info">API 信息</a></li>
+            <li><a href="#section-stats">公开统计</a></li>
+            <li><a href="#section-admin">后台管理</a></li>
+            <li><a href="#section-errors">错误响应</a></li>
+            <li><a href="#section-links">链接格式</a></li>
+            <li><a href="#section-test">在线测试</a></li>
+        </ul>
+        <div class="sidebar-footer">普通用户，欢迎喵~</div>
+    </aside>
+
+    <div class="main">
+        <div class="main-content">
+
+            <div class="page-title">MusicAPI 接口文档</div>
+            <div class="page-subtitle">网易云音乐 API 代理服务 · 请求方式 GET / POST · 响应格式 JSON</div>
+            <div class="base-url">Base URL: https://music.rrvenn.cn</div>
+
+            <!-- ===== 一、API Key 认证 ===== -->
+            <div class="doc-section" id="section-apikey">
+                <div class="section-title">一、API Key 认证</div>
+                <div class="section-desc">通过开放平台申请 API Key 后，可在调用 API 时携带 Key 进行身份认证。主页和在线工具使用公用 Key，无需自行输入。</div>
+            </div>
+
+            <div class="endpoint-card">
+                <div class="endpoint-body">
+                    <div class="code-block-title">获取 API Key</div>
+                    <div class="code-block">
+<pre>1. 访问开放平台: https://music.rrvenn.cn/user
+2. 注册账号并登录
+3. 在控制台创建 API Key</pre>
+                    </div>
+                    <div class="code-block-title">使用方式</div>
+                    <div class="code-block">
+<pre>方式一：URL 参数
+GET /api/xxx?api_key=your_key_here
+
+方式二：请求头
+Authorization: Bearer your_key_here</pre>
+                    </div>
+                    <div class="code-block-title">cURL 示例</div>
+                    <div class="code-block">
+<pre>curl -X GET "https://music.rrvenn.cn/search?keyword=周杰伦&api_key=abc123"
+
+curl -X GET "https://music.rrvenn.cn/song?id=185668" \
+  -H "Authorization: Bearer abc123"</pre>
+                    </div>
+                    <div class="code-block" style="background:#fafafa;color:var(--c-text-secondary);">
+<pre style="color:var(--c-text-secondary);">注：API Key 为可选参数。未携带 Key 时使用公用配额，携带有效 Key 时计入个人调用统计。</pre>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ===== 二、音乐 API ===== -->
+            <div class="doc-section" id="section-music">
+                <div class="section-title">二、音乐 API</div>
+            </div>
+
+            <!-- 1. 健康检查 -->
+            <div class="endpoint-card" id="ep-health">
+                <div class="endpoint-header">
+                    <span class="endpoint-method method-get">GET</span>
+                    <span class="endpoint-path">/health</span>
+                    <span class="endpoint-name">健康检查</span>
+                    <button class="test-toggle" data-endpoint="/health" data-method="GET">测试</button>
+                </div>
+                <div class="endpoint-body">
+                </div>
+                <div class="test-panel" data-endpoint="/health">
+                    <div class="test-form">
+                        <button class="test-send">发送请求</button>
+                    </div>
+                    <div class="test-response">
+                        <div class="test-response-header">
+                            <span class="test-status-badge"></span>
+                            <span class="test-time"></span>
+                        </div>
+                        <div class="test-response-body"><pre></pre></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 2. 单曲解析 -->
+            <div class="endpoint-card" id="ep-song">
+                <div class="endpoint-header">
+                    <span class="endpoint-method method-get">GET</span>
+                    <span class="endpoint-method method-post" style="margin-left:4px">POST</span>
+                    <span class="endpoint-path">/Song_V1 或 /song</span>
+                    <span class="endpoint-name">单曲解析</span>
+                    <button class="test-toggle" data-endpoint="/song" data-method="GET">测试</button>
+                </div>
+                <div class="endpoint-body">
+                    <table class="param-table">
+                        <thead>
+                            <tr><th>参数</th><th>类型</th><th>必填</th><th>说明</th></tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td class="param-name">url</td>
+                                <td class="param-type">string</td>
+                                <td><span class="badge-required">必填</span></td>
+                                <td class="param-desc">歌曲 ID 或网易云链接</td>
+                            </tr>
+                            <tr>
+                                <td class="param-name">level</td>
+                                <td class="param-type">string</td>
+                                <td><span class="badge-optional">可选</span></td>
+                                <td class="param-desc">音质级别，默认 <code class="inline">lossless</code></td>
+                            </tr>
+                            <tr>
+                                <td class="param-name">type</td>
+                                <td class="param-type">string</td>
+                                <td><span class="badge-optional">可选</span></td>
+                                <td class="param-desc">填 <code class="inline">json</code> 返回完整 JSON</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                    <div class="code-block-title">音质级别</div>
+                    <table class="quality-table">
+                        <thead>
+                            <tr><th>值</th><th>说明</th><th>需要会员</th></tr>
+                        </thead>
+                        <tbody>
+                            <tr><td><code>standard</code></td><td>标准音质 128kbps</td><td>-</td></tr>
+                            <tr><td><code>exhigh</code></td><td>极高音质 320kbps</td><td>-</td></tr>
+                            <tr><td><code>lossless</code></td><td>无损音质 FLAC</td><td><span class="vip-tag">黑胶 VIP</span></td></tr>
+                            <tr><td><code>hires</code></td><td>Hi-Res 24bit/96kHz</td><td><span class="vip-tag">黑胶 VIP</span></td></tr>
+                            <tr><td><code>jyeffect</code></td><td>高清环绕声</td><td><span class="vip-tag">黑胶 VIP</span></td></tr>
+                            <tr><td><code>sky</code></td><td>沉浸环绕声</td><td><span class="vip-tag">黑胶 SVIP</span></td></tr>
+                            <tr><td><code>jymaster</code></td><td>超清母带</td><td><span class="vip-tag">黑胶 SVIP</span></td></tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div class="test-panel" data-endpoint="/song">
+                    <div class="test-form">
+                        <div class="test-field">
+                            <label>url *</label>
+                            <input type="text" name="url" placeholder="歌曲ID或链接，如 185668">
+                        </div>
+                        <div class="test-field">
+                            <label>level</label>
+                            <select name="level">
+                                <option value="lossless">lossless</option>
+                                <option value="standard">standard</option>
+                                <option value="exhigh">exhigh</option>
+                                <option value="hires">hires</option>
+                                <option value="jyeffect">jyeffect</option>
+                                <option value="sky">sky</option>
+                                <option value="jymaster">jymaster</option>
+                            </select>
+                        </div>
+                        <div class="test-field">
+                            <label>type</label>
+                            <select name="type">
+                                <option value="json">json</option>
+                                <option value="url">url</option>
+                                <option value="name">name</option>
+                                <option value="lyric">lyric</option>
+                            </select>
+                        </div>
+                        <button class="test-send">发送请求</button>
+                    </div>
+                    <div class="test-response">
+                        <div class="test-response-header">
+                            <span class="test-status-badge"></span>
+                            <span class="test-time"></span>
+                        </div>
+                        <div class="test-response-body"><pre></pre></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 3. 歌曲搜索 -->
+            <div class="endpoint-card" id="ep-search">
+                <div class="endpoint-header">
+                    <span class="endpoint-method method-get">GET</span>
+                    <span class="endpoint-method method-post" style="margin-left:4px">POST</span>
+                    <span class="endpoint-path">/Search 或 /search</span>
+                    <span class="endpoint-name">歌曲搜索</span>
+                    <button class="test-toggle" data-endpoint="/search" data-method="GET">测试</button>
+                </div>
+                <div class="endpoint-body">
+                    <table class="param-table">
+                        <thead>
+                            <tr><th>参数</th><th>类型</th><th>必填</th><th>说明</th></tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td class="param-name">keyword</td>
+                                <td class="param-type">string</td>
+                                <td><span class="badge-required">必填</span></td>
+                                <td class="param-desc">搜索关键词</td>
+                            </tr>
+                            <tr>
+                                <td class="param-name">limit</td>
+                                <td class="param-type">int</td>
+                                <td><span class="badge-optional">可选</span></td>
+                                <td class="param-desc">返回数量，默认 10，最大 50</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div class="test-panel" data-endpoint="/search">
+                    <div class="test-form">
+                        <div class="test-field">
+                            <label>keyword *</label>
+                            <input type="text" name="keyword" placeholder="搜索关键词，如 周杰伦">
+                        </div>
+                        <div class="test-field">
+                            <label>limit</label>
+                            <input type="number" name="limit" value="10" min="1" max="50">
+                        </div>
+                        <button class="test-send">发送请求</button>
+                    </div>
+                    <div class="test-response">
+                        <div class="test-response-header">
+                            <span class="test-status-badge"></span>
+                            <span class="test-time"></span>
+                        </div>
+                        <div class="test-response-body"><pre></pre></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 4. 歌单解析 -->
+            <div class="endpoint-card" id="ep-playlist">
+                <div class="endpoint-header">
+                    <span class="endpoint-method method-get">GET</span>
+                    <span class="endpoint-method method-post" style="margin-left:4px">POST</span>
+                    <span class="endpoint-path">/Playlist 或 /playlist</span>
+                    <span class="endpoint-name">歌单解析</span>
+                    <button class="test-toggle" data-endpoint="/playlist" data-method="GET">测试</button>
+                </div>
+                <div class="endpoint-body">
+                    <table class="param-table">
+                        <thead>
+                            <tr><th>参数</th><th>类型</th><th>必填</th><th>说明</th></tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td class="param-name">id</td>
+                                <td class="param-type">string</td>
+                                <td><span class="badge-required">必填</span></td>
+                                <td class="param-desc">歌单 ID 或链接</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                    <div class="code-block-title">支持格式</div>
+                    <div class="code-block">
+<pre>1234567890                              → 直接 ID
+https://music.163.com/playlist?id=1234567890  → 网易云链接</pre>
+                    </div>
+                </div>
+                <div class="test-panel" data-endpoint="/playlist">
+                    <div class="test-form">
+                        <div class="test-field">
+                            <label>id *</label>
+                            <input type="text" name="id" placeholder="歌单ID或链接">
+                        </div>
+                        <button class="test-send">发送请求</button>
+                    </div>
+                    <div class="test-response">
+                        <div class="test-response-header">
+                            <span class="test-status-badge"></span>
+                            <span class="test-time"></span>
+                        </div>
+                        <div class="test-response-body"><pre></pre></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 5. 专辑解析 -->
+            <div class="endpoint-card" id="ep-album">
+                <div class="endpoint-header">
+                    <span class="endpoint-method method-get">GET</span>
+                    <span class="endpoint-method method-post" style="margin-left:4px">POST</span>
+                    <span class="endpoint-path">/Album 或 /album</span>
+                    <span class="endpoint-name">专辑解析</span>
+                    <button class="test-toggle" data-endpoint="/album" data-method="GET">测试</button>
+                </div>
+                <div class="endpoint-body">
+                    <table class="param-table">
+                        <thead>
+                            <tr><th>参数</th><th>类型</th><th>必填</th><th>说明</th></tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td class="param-name">id</td>
+                                <td class="param-type">string</td>
+                                <td><span class="badge-required">必填</span></td>
+                                <td class="param-desc">专辑 ID 或链接</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                    <div class="code-block-title">支持格式</div>
+                    <div class="code-block">
+<pre>1234567890                              → 直接 ID
+https://music.163.com/album?id=1234567890  → 网易云链接</pre>
+                    </div>
+                </div>
+                <div class="test-panel" data-endpoint="/album">
+                    <div class="test-form">
+                        <div class="test-field">
+                            <label>id *</label>
+                            <input type="text" name="id" placeholder="专辑ID或链接">
+                        </div>
+                        <button class="test-send">发送请求</button>
+                    </div>
+                    <div class="test-response">
+                        <div class="test-response-header">
+                            <span class="test-status-badge"></span>
+                            <span class="test-time"></span>
+                        </div>
+                        <div class="test-response-body"><pre></pre></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 6. 音乐下载 -->
+            <div class="endpoint-card" id="ep-download">
+                <div class="endpoint-header">
+                    <span class="endpoint-method method-get">GET</span>
+                    <span class="endpoint-method method-post" style="margin-left:4px">POST</span>
+                    <span class="endpoint-path">/Download 或 /download</span>
+                    <span class="endpoint-name">音乐下载</span>
+                    <button class="test-toggle" data-endpoint="/download" data-method="GET">测试</button>
+                </div>
+                <div class="endpoint-body">
+                    <table class="param-table">
+                        <thead>
+                            <tr><th>参数</th><th>类型</th><th>必填</th><th>说明</th></tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td class="param-name">id</td>
+                                <td class="param-type">string</td>
+                                <td><span class="badge-required">必填</span></td>
+                                <td class="param-desc">歌曲 ID 或链接</td>
+                            </tr>
+                            <tr>
+                                <td class="param-name">quality</td>
+                                <td class="param-type">string</td>
+                                <td><span class="badge-optional">可选</span></td>
+                                <td class="param-desc">音质级别，默认 <code class="inline">lossless</code></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                    <div class="code-block-title">响应头</div>
+                    <div class="code-block">
+<pre>Content-Type: audio/flac
+Content-Disposition: attachment; filename="稻香 - 周杰伦.flac"
+X-Download-Filename: 编码后的文件名</pre>
+                    </div>
+                    <div class="code-block-title">cURL 示例</div>
+                    <div class="code-block">
+<pre>curl -X POST https://music.rrvenn.cn/Download \
+  -d "id=185668&quality=lossless" \
+  -o music.flac</pre>
+                    </div>
+                </div>
+                <div class="test-panel" data-endpoint="/download">
+                    <div class="test-form">
+                        <div class="test-field">
+                            <label>id *</label>
+                            <input type="text" name="id" placeholder="歌曲ID或链接，如 185668">
+                        </div>
+                        <div class="test-field">
+                            <label>quality</label>
+                            <select name="quality">
+                                <option value="lossless">lossless</option>
+                                <option value="standard">standard</option>
+                                <option value="exhigh">exhigh</option>
+                                <option value="hires">hires</option>
+                            </select>
+                        </div>
+                        <button class="test-send">发送请求（下载文件）</button>
+                    </div>
+                    <div class="test-response">
+                        <div class="test-response-header">
+                            <span class="test-status-badge"></span>
+                            <span class="test-time"></span>
+                        </div>
+                        <div class="test-response-body"><pre></pre></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 7. 音频流代理 -->
+            <div class="endpoint-card" id="ep-stream">
+                <div class="endpoint-header">
+                    <span class="endpoint-method method-get">GET</span>
+                    <span class="endpoint-method method-post" style="margin-left:4px">POST</span>
+                    <span class="endpoint-path">/stream</span>
+                    <span class="endpoint-name">音频流代理</span>
+                    <button class="test-toggle" data-endpoint="/stream" data-method="GET">测试</button>
+                </div>
+                <div class="endpoint-body">
+                    <table class="param-table">
+                        <thead>
+                            <tr><th>参数</th><th>类型</th><th>必填</th><th>说明</th></tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td class="param-name">id</td>
+                                <td class="param-type">string</td>
+                                <td><span class="badge-required">必填</span></td>
+                                <td class="param-desc">歌曲 ID</td>
+                            </tr>
+                            <tr>
+                                <td class="param-name">level</td>
+                                <td class="param-type">string</td>
+                                <td><span class="badge-optional">可选</span></td>
+                                <td class="param-desc">音质级别，默认 <code class="inline">lossless</code></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                    <div class="code-block" style="background:#fafafa;color:var(--c-text-secondary);">
+<pre style="color:var(--c-text-secondary);">用于 Web 播放器内嵌播放，通过服务器代理避免跨域限制。
+支持 HTTP Range 请求，响应为二进制音频流。</pre>
+                    </div>
+                    <div class="code-block-title">请求示例</div>
+                    <div class="code-block">
+<pre>GET /stream?id=185668&level=lossless</pre>
+                    </div>
+                </div>
+                <div class="test-panel" data-endpoint="/stream">
+                    <div class="test-form">
+                        <div class="test-field">
+                            <label>id *</label>
+                            <input type="text" name="id" placeholder="歌曲ID，如 185668">
+                        </div>
+                        <div class="test-field">
+                            <label>level</label>
+                            <select name="level">
+                                <option value="lossless">lossless</option>
+                                <option value="standard">standard</option>
+                                <option value="exhigh">exhigh</option>
+                                <option value="hires">hires</option>
+                            </select>
+                        </div>
+                        <button class="test-send">生成流地址</button>
+                    </div>
+                    <div class="test-response">
+                        <div class="test-response-header">
+                            <span class="test-status-badge"></span>
+                            <span class="test-time"></span>
+                        </div>
+                        <div class="test-response-body"><pre></pre></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 8. API 信息 -->
+            <div class="endpoint-card" id="ep-info">
+                <div class="endpoint-header">
+                    <span class="endpoint-method method-get">GET</span>
+                    <span class="endpoint-path">/api/info</span>
+                    <span class="endpoint-name">API 信息</span>
+                    <button class="test-toggle" data-endpoint="/api/info" data-method="GET">测试</button>
+                </div>
+                <div class="endpoint-body">
+                </div>
+                <div class="test-panel" data-endpoint="/api/info">
+                    <div class="test-form">
+                        <button class="test-send">发送请求</button>
+                    </div>
+                    <div class="test-response">
+                        <div class="test-response-header">
+                            <span class="test-status-badge"></span>
+                            <span class="test-time"></span>
+                        </div>
+                        <div class="test-response-body"><pre></pre></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ===== 三、公开统计 ===== -->
+            <div class="doc-section" id="section-stats">
+                <div class="section-title">三、公开统计</div>
+            </div>
+
+            <div class="endpoint-card">
+                <div class="endpoint-header">
+                    <span class="endpoint-method method-get">GET</span>
+                    <span class="endpoint-path">/api/stats</span>
+                    <span class="endpoint-name">站点统计</span>
+                    <button class="test-toggle" data-endpoint="/api/stats" data-method="GET">测试</button>
+                </div>
+                <div class="endpoint-body">
+                </div>
+                <div class="test-panel" data-endpoint="/api/stats">
+                    <div class="test-form">
+                        <button class="test-send">发送请求</button>
+                    </div>
+                    <div class="test-response">
+                        <div class="test-response-header">
+                            <span class="test-status-badge"></span>
+                            <span class="test-time"></span>
+                        </div>
+                        <div class="test-response-body"><pre></pre></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ===== 四、后台管理 ===== -->
+            <div class="doc-section" id="section-admin">
+                <div class="section-title">四、后台管理</div>
+                <div class="section-desc">后台管理需通过 Session 登录认证，访问 <code class="inline">/admin</code> 输入密码后可使用。</div>
+            </div>
+
+            <div class="endpoint-card">
+                <div class="endpoint-header">
+                    <span class="endpoint-method method-get">GET</span>
+                    <span class="endpoint-method method-post" style="margin-left:4px">POST</span>
+                    <span class="endpoint-path">/admin</span>
+                    <span class="endpoint-name">后台登录</span>
+                </div>
+                <div class="endpoint-body">
+                    <table class="param-table">
+                        <thead>
+                            <tr><th>参数</th><th>类型</th><th>必填</th><th>说明</th></tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td class="param-name">password</td>
+                                <td class="param-type">string</td>
+                                <td><span class="badge-required">必填</span></td>
+                                <td class="param-desc">管理密码，POST 提交</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="endpoint-card">
+                <div class="endpoint-header">
+                    <span class="endpoint-method method-get">GET</span>
+                    <span class="endpoint-path">/admin/dashboard</span>
+                    <span class="endpoint-name">管理仪表盘</span>
+                </div>
+                <div class="endpoint-body">
+                    <div class="code-block" style="background:#fafafa;color:var(--c-text-secondary);">
+<pre style="color:var(--c-text-secondary);">包含三标签页：总览（实时图表）/ 分析（趋势＋排行）/ 日志（实时调用记录）</pre>
+                    </div>
+                </div>
+            </div>
+
+            <div class="endpoint-card">
+                <div class="endpoint-header">
+                    <span class="endpoint-path" style="font-family:var(--font);font-size:12px;color:var(--c-text-muted);">管理 API（需登录 Session）</span>
+                </div>
+                <div class="endpoint-body">
+                    <table class="param-table">
+                        <thead>
+                            <tr><th>路径</th><th>说明</th></tr>
+                        </thead>
+                        <tbody>
+                            <tr><td class="param-name">/admin/api/stats</td><td class="param-desc">总体统计</td></tr>
+                            <tr><td class="param-name">/admin/api/daily?days=30</td><td class="param-desc">每日趋势</td></tr>
+                            <tr><td class="param-name">/admin/api/hourly</td><td class="param-desc">今日每小时</td></tr>
+                            <tr><td class="param-name">/admin/api/weekly</td><td class="param-desc">近 7 天汇总</td></tr>
+                            <tr><td class="param-name">/admin/api/endpoints</td><td class="param-desc">接口排行</td></tr>
+                            <tr><td class="param-name">/admin/api/ips</td><td class="param-desc">Top 访问 IP</td></tr>
+                            <tr><td class="param-name">/admin/api/breakdown</td><td class="param-desc">接口分布占比</td></tr>
+                            <tr><td class="param-name">/admin/api/logs?limit=50</td><td class="param-desc">最近调用日志</td></tr>
+                            <tr><td class="param-name">/admin/api/methods</td><td class="param-desc">请求方法分布</td></tr>
+                        </tbody>
+                    </table>
+                    <div class="code-block-title">用户管理</div>
+                    <table class="param-table">
+                        <thead>
+                            <tr><th>路径</th><th>方法</th><th>说明</th></tr>
+                        </thead>
+                        <tbody>
+                            <tr><td class="param-name">/admin/api/users</td><td class="param-type">GET</td><td class="param-desc">用户列表</td></tr>
+                            <tr><td class="param-name">/admin/api/users/{id}</td><td class="param-type">GET</td><td class="param-desc">单个用户详情</td></tr>
+                            <tr><td class="param-name">/admin/api/users/{id}</td><td class="param-type">DELETE</td><td class="param-desc">删除用户</td></tr>
+                            <tr><td class="param-name">/admin/api/users/{id}/stats</td><td class="param-type">GET</td><td class="param-desc">用户统计</td></tr>
+                        </tbody>
+                    </table>
+                    <div class="code-block-title">API Key 管理</div>
+                    <table class="param-table">
+                        <thead>
+                            <tr><th>路径</th><th>方法</th><th>说明</th></tr>
+                        </thead>
+                        <tbody>
+                            <tr><td class="param-name">/admin/api/keys</td><td class="param-type">GET</td><td class="param-desc">所有 Key 列表</td></tr>
+                            <tr><td class="param-name">/admin/api/keys/{id}</td><td class="param-type">GET</td><td class="param-desc">单个 Key 详情</td></tr>
+                            <tr><td class="param-name">/admin/api/keys/{id}</td><td class="param-type">PUT</td><td class="param-desc">更新 Key 状态</td></tr>
+                            <tr><td class="param-name">/admin/api/keys/{id}</td><td class="param-type">DELETE</td><td class="param-desc">删除 Key</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- ===== 五、错误响应 ===== -->
+            <div class="doc-section" id="section-errors">
+                <div class="section-title">五、错误响应</div>
+                <div class="section-desc">所有接口在失败时返回统一格式的错误响应。</div>
+            </div>
+
+            <div class="endpoint-card">
+                <div class="endpoint-body">
+                    <div class="code-block-title">错误响应格式</div>
+                    <div class="code-block">
+<pre>{
+  <span class="json-key">"status"</span>: <span class="json-number">400</span>,
+  <span class="json-key">"message"</span>: <span class="json-string">"错误描述"</span>
+}</pre>
+                    </div>
+                    <table class="status-table">
+                        <thead>
+                            <tr><th>HTTP 状态码</th><th>含义</th></tr>
+                        </thead>
+                        <tbody>
+                            <tr><td><code>200</code></td><td>成功</td></tr>
+                            <tr><td><code>400</code></td><td>参数错误</td></tr>
+                            <tr><td><code>403</code></td><td>未授权（后台 API）</td></tr>
+                            <tr><td><code>404</code></td><td>资源不存在</td></tr>
+                            <tr><td><code>500</code></td><td>服务器内部错误</td></tr>
+                            <tr><td><code>502</code></td><td>上游请求失败</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- ===== 六、支持的链接格式 ===== -->
+            <div class="doc-section" id="section-links">
+                <div class="section-title">六、支持的链接格式</div>
+            </div>
+
+            <div class="endpoint-card">
+                <div class="endpoint-body">
+                    <div class="code-block-title">歌曲</div>
+                    <div class="code-block">
+<pre>https://music.163.com/song?id=185668
+https://music.163.com/#/song?id=185668
+185668</pre>
+                    </div>
+                    <div class="code-block-title">歌单</div>
+                    <div class="code-block">
+<pre>https://music.163.com/playlist?id=1234567890
+1234567890</pre>
+                    </div>
+                    <div class="code-block-title">专辑</div>
+                    <div class="code-block">
+<pre>https://music.163.com/album?id=1234567890
+1234567890</pre>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ===== 七、在线测试 ===== -->
+            <div class="doc-section" id="section-test">
+                <div class="section-title">七、在线测试</div>
+            </div>
+
+            <div class="endpoint-card">
+                <div class="endpoint-body" style="padding: 20px; text-align: center;">
+                    <p style="color: var(--c-text-secondary); font-size: 14px; margin-bottom: 12px;">
+                        每个 API 端点右侧都有 <strong>「测试」</strong> 按钮，点击即可展开测试面板
+                    </p>
+                    <p style="color: var(--c-text-secondary); font-size: 14px; margin-bottom: 12px;">
+                        填写参数后点击「发送请求」即可实时调用 API，获取真实响应
+                    </p>
+                    <p style="color: var(--c-text-muted); font-size: 13px;">
+                        测试面板支持 GET / POST 两种请求方式，自动处理跨域请求
+                    </p>
+                </div>
+            </div>
+
+        </div>
+
+        <footer class="page-footer">
+            <div>&copy; 2026 MusicAPI &middot; All rights reserved &middot; Designed by Rrvenn. &nbsp; 辽 ICP 备 2025067306 号</div>
+            <div class="footer-links">
+                友链：
+                <a href="https://blog.rrvenn.cn" target="_blank">Rrvenn blog</a>
+                <span class="link-sep">|</span>
+                <a href="https://xm.rrvenn.cn" target="_blank">XM</a>
+            </div>
+        </footer>
+    </div>
+
+    <button class="to-top" id="toTop" title="回到顶部">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#555" stroke-width="2.5" stroke-linecap="round"><polyline points="18 15 12 9 6 15"/></svg>
+    </button>
+
+    <script>
+        (function() {
+            var toTopBtn = document.getElementById('toTop');
+
+            window.addEventListener('scroll', function() {
+                if (window.scrollY > 400) {
+                    toTopBtn.classList.add('visible');
+                } else {
+                    toTopBtn.classList.remove('visible');
+                }
+
+                var tocLinks = document.querySelectorAll('.sidebar-toc a');
+                var scrollPos = window.scrollY + 80;
+                tocLinks.forEach(function(link) {
+                    var target = document.querySelector(link.getAttribute('href'));
+                    if (target) {
+                        var top = target.offsetTop;
+                        var bottom = top + target.offsetHeight;
+                        if (scrollPos >= top && scrollPos < bottom) {
+                            tocLinks.forEach(function(l) { l.classList.remove('active'); });
+                            link.classList.add('active');
+                        }
+                    }
+                });
+            });
+
+            toTopBtn.addEventListener('click', function() {
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            });
+
+            function highlightJSON(json) {
+                var str = JSON.stringify(json, null, 2);
+                return str.replace(/("(\\u[a-fA-F0-9]{4}|\\[^u]|[^"\\])*"(\s*:)?|\b(true|false|null)\b|-?\d+(?:\.\d*)?(?:[eE][+\-]?\d+)?)/g, function(match) {
+                    var cls = 'json-number';
+                    if (/^"/.test(match)) {
+                        if (/:$/.test(match)) {
+                            cls = 'json-key';
+                        } else {
+                            cls = 'json-string';
+                        }
+                    } else if (/true|false/.test(match)) {
+                        cls = 'json-boolean';
+                    } else if (/null/.test(match)) {
+                        cls = 'json-null';
+                    }
+                    return '<span class="' + cls + '">' + match + '</span>';
+                });
+            }
+
+            function escapeHTML(str) {
+                var div = document.createElement('div');
+                div.appendChild(document.createTextNode(str));
+                return div.innerHTML;
+            }
+
+            document.querySelectorAll('.test-toggle').forEach(function(btn) {
+                btn.addEventListener('click', function() {
+                    var card = btn.closest('.endpoint-card');
+                    var panel = card.querySelector('.test-panel');
+                    var isOpen = panel.classList.contains('open');
+                    document.querySelectorAll('.test-panel.open').forEach(function(p) { p.classList.remove('open'); });
+                    document.querySelectorAll('.test-toggle.active').forEach(function(b) { b.classList.remove('active'); });
+                    if (!isOpen) {
+                        panel.classList.add('open');
+                        btn.classList.add('active');
+                    }
+                });
+            });
+
+            document.querySelectorAll('.test-send').forEach(function(btn) {
+                btn.addEventListener('click', function() {
+                    var panel = btn.closest('.test-panel');
+                    var endpoint = panel.getAttribute('data-endpoint');
+                    var card = panel.closest('.endpoint-card');
+                    var method = card.querySelector('.test-toggle').getAttribute('data-method');
+                    var responseDiv = panel.querySelector('.test-response');
+                    var statusBadge = panel.querySelector('.test-status-badge');
+                    var timeSpan = panel.querySelector('.test-time');
+                    var pre = panel.querySelector('.test-response-body pre');
+
+                    var formData = {};
+                    panel.querySelectorAll('input, select').forEach(function(input) {
+                        if (input.value) {
+                            formData[input.name] = input.value;
+                        }
+                    });
+
+                    btn.disabled = true;
+                    btn.textContent = '请求中...';
+                    responseDiv.classList.add('visible');
+                    pre.innerHTML = '加载中...';
+                    statusBadge.textContent = '';
+                    statusBadge.className = 'test-status-badge';
+                    timeSpan.textContent = '';
+
+                    var startTime = Date.now();
+
+                    if (endpoint === '/download') {
+                        var params = new URLSearchParams(formData).toString();
+                        var a = document.createElement('a');
+                        a.href = endpoint + '?' + params;
+                        a.download = '';
+                        document.body.appendChild(a);
+                        a.click();
+                        document.body.removeChild(a);
+                        var elapsed = Date.now() - startTime;
+                        statusBadge.textContent = '200';
+                        statusBadge.className = 'test-status-badge test-status-2xx';
+                        timeSpan.textContent = elapsed + 'ms';
+                        pre.innerHTML = '下载已触发，请查看浏览器下载列表。';
+                        btn.disabled = false;
+                        btn.textContent = '发送请求（下载文件）';
+                        return;
+                    }
+
+                    if (endpoint === '/stream') {
+                        var params = new URLSearchParams(formData).toString();
+                        var streamUrl = endpoint + '?' + params;
+                        var elapsed = Date.now() - startTime;
+                        statusBadge.textContent = 'OK';
+                        statusBadge.className = 'test-status-badge test-status-2xx';
+                        timeSpan.textContent = elapsed + 'ms';
+                        pre.innerHTML = '流地址: <a href="' + escapeHTML(streamUrl) + '" target="_blank" style="color:#9cdcfe;">' + escapeHTML(streamUrl) + '</a>\n\n可在浏览器或播放器中打开。';
+                        btn.disabled = false;
+                        btn.textContent = '生成流地址';
+                        return;
+                    }
+
+                    var fetchOptions = { method: method };
+                    if (method === 'POST') {
+                        fetchOptions.headers = { 'Content-Type': 'application/x-www-form-urlencoded' };
+                        fetchOptions.body = new URLSearchParams(formData).toString();
+                    } else {
+                        var getParams = new URLSearchParams(formData).toString();
+                        if (getParams) endpoint += '?' + getParams;
+                    }
+
+                    fetch(endpoint, fetchOptions)
+                        .then(function(resp) {
+                            var elapsed = Date.now() - startTime;
+                            var statusClass = resp.status >= 200 && resp.status < 300 ? 'test-status-2xx' :
+                                              resp.status >= 400 && resp.status < 500 ? 'test-status-4xx' : 'test-status-5xx';
+                            statusBadge.textContent = resp.status;
+                            statusBadge.className = 'test-status-badge ' + statusClass;
+                            timeSpan.textContent = elapsed + 'ms';
+                            return resp.text().then(function(text) {
+                                try {
+                                    return JSON.parse(text);
+                                } catch (e) {
+                                    return text;
+                                }
+                            });
+                        })
+                        .then(function(data) {
+                            if (typeof data === 'object') {
+                                pre.innerHTML = highlightJSON(data);
+                            } else {
+                                pre.innerHTML = escapeHTML(data);
+                            }
+                            btn.disabled = false;
+                            btn.textContent = '发送请求';
+                        })
+                        .catch(function(err) {
+                            var elapsed = Date.now() - startTime;
+                            statusBadge.textContent = 'ERR';
+                            statusBadge.className = 'test-status-badge test-status-5xx';
+                            timeSpan.textContent = elapsed + 'ms';
+                            pre.innerHTML = escapeHTML('请求失败: ' + err.message);
+                            btn.disabled = false;
+                            btn.textContent = '发送请求';
+                        });
+                });
+            });
+        })();
+    </script>
+</body>
+</html>

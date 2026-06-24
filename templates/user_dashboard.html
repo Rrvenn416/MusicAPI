@@ -1,0 +1,1069 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>控制台 - API Key 管理</title>
+    <style>
+        :root {
+            --c-bg: #fafafa;
+            --c-surface: #fff;
+            --c-border: #e8e8e8;
+            --c-text: #1a1a1a;
+            --c-text-secondary: #555;
+            --c-text-muted: #999;
+            --c-accent: #1a1a1a;
+            --c-accent-hover: #444;
+            --c-sidebar: #1a1a1a;
+            --c-sidebar-text: #ccc;
+            --c-sidebar-active: #fff;
+            --radius: 6px;
+            --transition: 0.15s ease;
+            --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            --sidebar-w: 220px;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: var(--font);
+            background: var(--c-bg);
+            color: var(--c-text);
+            display: flex;
+            min-height: 100vh;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        .sidebar {
+            width: var(--sidebar-w);
+            background: var(--c-sidebar);
+            color: var(--c-sidebar-text);
+            position: fixed;
+            top: 0;
+            left: 0;
+            bottom: 0;
+            display: flex;
+            flex-direction: column;
+            z-index: 100;
+            overflow-y: auto;
+        }
+
+        .sidebar-brand {
+            padding: 28px 24px 20px;
+            font-size: 20px;
+            font-weight: 700;
+            color: #fff;
+        }
+
+        .sidebar-nav {
+            list-style: none;
+            padding: 0 12px;
+            flex: 1;
+        }
+
+        .sidebar-nav li {
+            margin-bottom: 2px;
+        }
+
+        .sidebar-nav a,
+        .sidebar-nav .menu-item {
+            display: flex;
+            align-items: center;
+            padding: 10px 14px;
+            border-radius: 6px;
+            color: #aaa;
+            text-decoration: none;
+            font-size: 13px;
+            font-weight: 500;
+            transition: all var(--transition);
+            cursor: pointer;
+        }
+
+        .sidebar-nav a .icon,
+        .sidebar-nav .menu-item .icon {
+            width: 20px;
+            margin-right: 10px;
+            font-size: 14px;
+            text-align: center;
+            flex-shrink: 0;
+        }
+
+        .sidebar-nav a:hover,
+        .sidebar-nav .menu-item:hover {
+            background: rgba(255,255,255,0.1);
+            color: #ddd;
+        }
+
+        .sidebar-nav a.active,
+        .sidebar-nav .menu-item.active {
+            background: rgba(255,255,255,0.15);
+            color: #fff;
+        }
+
+        .sidebar-footer {
+            padding: 14px 24px;
+            font-size: 12px;
+            color: #666;
+            border-top: 1px solid rgba(255,255,255,0.1);
+            line-height: 1.8;
+        }
+
+        .main {
+            margin-left: var(--sidebar-w);
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+        }
+
+        .main-content {
+            padding: 32px 40px;
+            max-width: 960px;
+            width: 100%;
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 28px;
+            padding-bottom: 16px;
+            border-bottom: 1px solid var(--c-border);
+        }
+
+        .header h1 {
+            font-size: 22px;
+            font-weight: 700;
+        }
+
+        .user-info {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+
+        .user-details {
+            text-align: right;
+        }
+
+        .user-name {
+            font-size: 14px;
+            font-weight: 600;
+        }
+
+        .user-email {
+            font-size: 12px;
+            color: var(--c-text-muted);
+        }
+
+        .user-avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: var(--c-accent);
+            color: #fff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 600;
+            font-size: 16px;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 16px;
+            margin-bottom: 28px;
+        }
+
+        .stats-detail-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+            gap: 16px;
+            margin-bottom: 28px;
+        }
+
+        .detail-card {
+            background: var(--c-surface);
+            border: 1px solid var(--c-border);
+            border-radius: 8px;
+            padding: 20px;
+        }
+
+        .detail-card h3 {
+            margin: 0 0 16px 0;
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--c-text);
+        }
+
+        .detail-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .detail-table th,
+        .detail-table td {
+            padding: 10px 8px;
+            text-align: left;
+            border-bottom: 1px solid var(--c-border);
+            font-size: 13px;
+        }
+
+        .detail-table th {
+            font-weight: 600;
+            color: var(--c-text-secondary);
+            font-size: 12px;
+            text-transform: uppercase;
+        }
+
+        .detail-table td {
+            color: var(--c-text);
+        }
+
+        .detail-table td code {
+            background: var(--c-bg);
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-size: 12px;
+        }
+
+        .detail-table .text-muted {
+            text-align: center;
+            color: var(--c-text-muted);
+            padding: 20px;
+        }
+
+        .percent-bar {
+            position: relative;
+            height: 20px;
+            background: var(--c-bg);
+            border-radius: 10px;
+            overflow: hidden;
+        }
+
+        .percent-fill {
+            position: absolute;
+            top: 0;
+            left: 0;
+            height: 100%;
+            background: var(--c-accent);
+            border-radius: 10px;
+            transition: width 0.3s ease;
+        }
+
+        .percent-bar span {
+            position: relative;
+            z-index: 1;
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            padding-right: 8px;
+            height: 100%;
+            font-size: 11px;
+            color: var(--c-text-secondary);
+        }
+
+        .stat-card {
+            background: var(--c-surface);
+            border: 1px solid var(--c-border);
+            border-radius: 8px;
+            padding: 20px;
+        }
+
+        .stat-icon {
+            width: 36px;
+            height: 36px;
+            border-radius: 6px;
+            background: #f0f0f0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 12px;
+        }
+
+        .stat-value {
+            font-size: 28px;
+            font-weight: 700;
+            margin: 8px 0 4px;
+        }
+
+        .stat-label {
+            color: var(--c-text-muted);
+            font-size: 12px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .section-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 16px;
+        }
+
+        .section-header h2 {
+            font-size: 16px;
+            font-weight: 600;
+        }
+
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 10px 20px;
+            font-size: 13px;
+            font-weight: 600;
+            font-family: var(--font);
+            border: 1px solid transparent;
+            border-radius: var(--radius);
+            cursor: pointer;
+            transition: all var(--transition);
+            gap: 8px;
+        }
+
+        .btn-dark {
+            background: var(--c-accent);
+            color: #fff;
+        }
+
+        .btn-dark:hover { background: var(--c-accent-hover); }
+
+        .btn-outline {
+            background: #fff;
+            color: var(--c-text);
+            border-color: var(--c-border);
+        }
+
+        .btn-outline:hover { background: #f5f5f5; border-color: #ccc; }
+
+        .btn-danger {
+            background: #cf1322;
+            color: #fff;
+            border-color: #cf1322;
+        }
+
+        .btn-danger:hover { background: #a8071a; border-color: #a8071a; }
+
+        .btn-sm {
+            padding: 6px 14px;
+            font-size: 12px;
+        }
+
+        .keys-list {
+            display: grid;
+            gap: 12px;
+        }
+
+        .key-card {
+            background: var(--c-surface);
+            border: 1px solid var(--c-border);
+            border-radius: 8px;
+            padding: 20px;
+        }
+
+        .key-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+        }
+
+        .key-name {
+            font-size: 15px;
+            font-weight: 600;
+        }
+
+        .key-status {
+            padding: 4px 10px;
+            border-radius: 4px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .key-status.active {
+            background: #f6ffed;
+            color: #389e0d;
+            border: 1px solid #b7eb8f;
+        }
+
+        .key-status.inactive {
+            background: #fff1f0;
+            color: #cf1322;
+            border: 1px solid #ffa39e;
+        }
+
+        .key-meta {
+            display: flex;
+            gap: 20px;
+            color: var(--c-text-muted);
+            font-size: 12px;
+            margin-bottom: 12px;
+            flex-wrap: wrap;
+        }
+
+        .key-meta-item {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .key-meta-item svg {
+            width: 14px;
+            height: 14px;
+            fill: var(--c-text-muted);
+        }
+
+        .key-value {
+            background: #fafafa;
+            border: 1px solid var(--c-border);
+            border-radius: 6px;
+            padding: 10px 14px;
+            font-family: 'SFMono-Regular', Consolas, 'Roboto Mono', monospace;
+            font-size: 13px;
+            word-break: break-all;
+            color: var(--c-text-muted);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+        }
+
+        .key-actions {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .message {
+            padding: 12px 14px;
+            border-radius: var(--radius);
+            margin-bottom: 20px;
+            font-size: 13px;
+            display: none;
+        }
+
+        .message.error {
+            background: #fff1f0;
+            color: #cf1322;
+            border: 1px solid #ffa39e;
+        }
+
+        .message.success {
+            background: #f6ffed;
+            color: #389e0d;
+            border: 1px solid #b7eb8f;
+        }
+
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.45);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal-overlay.active { display: flex; }
+
+        .modal-dialog {
+            background: #fff;
+            border-radius: 8px;
+            max-width: 420px;
+            width: 90%;
+            box-shadow: 0 12px 40px rgba(0,0,0,0.2);
+            overflow: hidden;
+        }
+
+        .modal-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 14px 18px;
+            border-bottom: 1px solid var(--c-border);
+            font-size: 15px;
+            font-weight: 600;
+        }
+
+        .modal-close {
+            background: none;
+            border: none;
+            font-size: 20px;
+            cursor: pointer;
+            color: #999;
+            padding: 0;
+            line-height: 1;
+        }
+
+        .modal-close:hover { color: #333; }
+
+        .modal-body { padding: 20px; }
+
+        .form-group {
+            margin-bottom: 16px;
+        }
+
+        .form-group label {
+            display: block;
+            font-size: 11px;
+            font-weight: 600;
+            color: var(--c-text-muted);
+            margin-bottom: 6px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .form-group input {
+            width: 100%;
+            padding: 9px 12px;
+            font-size: 14px;
+            font-family: var(--font);
+            border: 1px solid var(--c-border);
+            border-radius: var(--radius);
+            background: var(--c-surface);
+            color: var(--c-text);
+            outline: none;
+            transition: border-color var(--transition), box-shadow var(--transition);
+        }
+
+        .form-group input:focus {
+            border-color: #999;
+            box-shadow: 0 0 0 2px rgba(0,0,0,0.04);
+        }
+
+        .form-actions {
+            display: flex;
+            gap: 10px;
+            margin-top: 16px;
+        }
+
+        .form-actions .btn {
+            flex: 1;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 48px 24px;
+            color: var(--c-text-muted);
+            font-size: 13px;
+        }
+
+        .empty-state-icon {
+            width: 48px;
+            height: 48px;
+            border-radius: 50%;
+            background: #f0f0f0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 16px;
+        }
+
+        .empty-state h3 {
+            font-size: 15px;
+            font-weight: 600;
+            margin-bottom: 6px;
+            color: var(--c-text);
+        }
+
+        .d-none { display: none !important; }
+
+        @media (max-width: 768px) {
+            .sidebar { width: 56px; }
+            .sidebar-brand { padding: 20px 12px 16px; font-size: 15px; }
+            .sidebar-brand span { display: none; }
+            .sidebar-nav a,
+            .sidebar-nav .menu-item { padding: 10px; justify-content: center; }
+            .sidebar-nav a .icon,
+            .sidebar-nav .menu-item .icon { margin-right: 0; }
+            .sidebar-nav a .label,
+            .sidebar-nav .menu-item .label { display: none; }
+            .sidebar-footer { display: none; }
+            .main { margin-left: 56px; }
+            .main-content { padding: 24px 16px; }
+            .header { flex-direction: column; align-items: flex-start; gap: 12px; }
+            .stats-grid { grid-template-columns: 1fr; }
+            .stats-detail-grid { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+    <aside class="sidebar">
+        <div class="sidebar-brand">MusicAPI</div>
+        <ul class="sidebar-nav">
+            <li>
+                <div class="menu-item active" id="menu-keys">
+                    <span class="icon">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <rect x="3" y="3" width="18" height="18" rx="2" ry="2"/>
+                            <path d="M7 16V3M17 16V3M7 21h10"/>
+                        </svg>
+                    </span>
+                    <span class="label">我的 API Keys</span>
+                </div>
+            </li>
+            <li>
+                <div class="menu-item" id="logout-btn">
+                    <span class="icon">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
+                            <polyline points="16 17 21 12 16 7"/>
+                            <line x1="21" y1="12" x2="9" y2="12"/>
+                        </svg>
+                    </span>
+                    <span class="label">退出登录</span>
+                </div>
+            </li>
+        </ul>
+        <div class="sidebar-footer">
+            &copy; 2026 MusicAPI<br>
+            辽 ICP 备 2025067306 号
+        </div>
+    </aside>
+
+    <div class="main">
+        <div class="main-content">
+            <div class="header">
+                <h1>控制台</h1>
+                <div class="user-info">
+                    <div class="user-details">
+                        <div class="user-name" id="user-name">-</div>
+                        <div class="user-email" id="user-email">-</div>
+                    </div>
+                    <div class="user-avatar" id="user-avatar">U</div>
+                </div>
+            </div>
+
+            <div class="message" id="main-message"></div>
+
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-icon">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <rect x="3" y="3" width="18" height="18" rx="2" ry="2"/>
+                            <path d="M7 16V3M17 16V3M7 21h10"/>
+                        </svg>
+                    </div>
+                    <div class="stat-value" id="stat-keys">0</div>
+                    <div class="stat-label">API Keys</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M22 12h-4l-3 9L9 3l-3 9H2"/>
+                        </svg>
+                    </div>
+                    <div class="stat-value" id="stat-calls">-</div>
+                    <div class="stat-label">总调用次数</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <circle cx="12" cy="12" r="10"/>
+                            <polyline points="12 6 12 12 16 14"/>
+                        </svg>
+                    </div>
+                    <div class="stat-value" id="stat-today">-</div>
+                    <div class="stat-label">今日调用</div>
+                </div>
+            </div>
+
+            <div class="section-header">
+                <h2>API 调用详情</h2>
+            </div>
+            <div class="stats-detail-grid">
+                <div class="detail-card">
+                    <h3>端点总调用统计</h3>
+                    <table class="detail-table" id="endpoint-stats">
+                        <thead>
+                            <tr>
+                                <th>API 端点</th>
+                                <th>调用次数</th>
+                                <th>占比</th>
+                            </tr>
+                        </thead>
+                        <tbody id="endpoint-stats-body">
+                            <tr><td colspan="3" class="text-muted">暂无数据</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div class="detail-card">
+                    <h3>今日端点调用统计</h3>
+                    <table class="detail-table" id="today-endpoint-stats">
+                        <thead>
+                            <tr>
+                                <th>API 端点</th>
+                                <th>调用次数</th>
+                                <th>占比</th>
+                            </tr>
+                        </thead>
+                        <tbody id="today-endpoint-stats-body">
+                            <tr><td colspan="3" class="text-muted">暂无数据</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="section-header">
+                <h2>API Keys</h2>
+                <button class="btn btn-dark" id="create-key-btn">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <line x1="12" y1="5" x2="12" y2="19"/>
+                        <line x1="5" y1="12" x2="19" y2="12"/>
+                    </svg>
+                    新建 Key
+                </button>
+            </div>
+
+            <div class="keys-list" id="keys-list">
+                <div class="empty-state">
+                    <div class="empty-state-icon">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <rect x="3" y="3" width="18" height="18" rx="2" ry="2"/>
+                            <path d="M7 16V3M17 16V3M7 21h10"/>
+                        </svg>
+                    </div>
+                    <h3>暂无 API Key</h3>
+                    <p>点击上方按钮创建您的第一个 API Key</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="create-modal">
+        <div class="modal-dialog">
+            <div class="modal-header">
+                创建 API Key
+                <button class="modal-close" id="close-create">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label>Key 名称</label>
+                    <input type="text" id="new-key-name" placeholder="例如：我的应用">
+                </div>
+                <div class="form-actions">
+                    <button class="btn btn-outline" id="cancel-create">取消</button>
+                    <button class="btn btn-dark" id="confirm-create">创建</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="confirm-modal">
+        <div class="modal-dialog">
+            <div class="modal-header">
+                <span id="confirm-title">确认操作</span>
+                <button class="modal-close" id="close-confirm">&times;</button>
+            </div>
+            <div class="modal-body">
+                <p id="confirm-message" style="color: var(--c-text-secondary); margin-bottom: 20px;">确定要执行此操作吗？</p>
+                <div class="form-actions">
+                    <button class="btn btn-outline" id="confirm-cancel">取消</button>
+                    <button class="btn btn-danger" id="confirm-action">确定</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="show-key-modal">
+        <div class="modal-dialog">
+            <div class="modal-header">
+                新 API Key 已创建
+                <button class="modal-close" id="close-show-key">&times;</button>
+            </div>
+            <div class="modal-body">
+                <p style="color: var(--c-text-muted); margin-bottom: 16px;">请保存好您的 API Key，只显示一次！</p>
+                <div class="key-value" style="margin-bottom: 16px;">
+                    <span id="new-key-display"></span>
+                    <button class="btn btn-sm btn-dark" id="copy-new-key">复制</button>
+                </div>
+                <button class="btn btn-dark" style="width: 100%;" id="close-show-key-btn">完成</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://mirrors.sustech.edu.cn/cdnjs/ajax/libs/jquery/3.7.1/jquery.min.js"></script>
+    <script>
+        let currentUser = null;
+        let pendingAction = null;
+
+        $(function () {
+            checkAuth();
+            loadKeys();
+            setupEvents();
+        });
+
+        function checkAuth() {
+            $.ajax({
+                url: '/user/me',
+                type: 'GET',
+                xhrFields: {
+                    withCredentials: true
+                },
+                success: function(res) {
+                    if (res.status === 200) {
+                        currentUser = res.data;
+                        $('#user-name').text(currentUser.username);
+                        $('#user-email').text(currentUser.email);
+                        $('#user-avatar').text(currentUser.username.charAt(0).toUpperCase());
+                    } else {
+                        window.location.href = '/user';
+                    }
+                },
+                error: function(xhr) {
+                    if (xhr.status === 401) {
+                        window.location.href = '/user';
+                    } else {
+                        showMessage('获取用户信息失败', 'error');
+                    }
+                }
+            });
+        }
+
+        function loadKeys() {
+            $.ajax({
+                url: '/user/keys',
+                type: 'GET',
+                xhrFields: { withCredentials: true },
+                success: function(res) {
+                    if (res.status === 200) {
+                        renderKeys(res.data);
+                    }
+                },
+                error: function() {
+                    showMessage('加载 Keys 失败', 'error');
+                }
+            });
+
+            $.ajax({
+                url: '/user/stats',
+                type: 'GET',
+                xhrFields: { withCredentials: true },
+                success: function(res) {
+                    if (res.status === 200) {
+                        const stats = res.data.stats;
+                        $('#stat-calls').text(stats.total_calls?.toLocaleString() || '-');
+                        $('#stat-today').text(stats.today_calls?.toLocaleString() || '-');
+                        $('#stat-keys').text(stats.keys_count || 0);
+
+                        // 渲染端点统计
+                        renderEndpointStats(stats.endpoint_stats || [], 'endpoint-stats-body', stats.total_calls || 0);
+                        renderEndpointStats(stats.today_endpoint_stats || [], 'today-endpoint-stats-body', stats.today_calls || 0);
+                    }
+                }
+            });
+        }
+
+        function renderEndpointStats(data, elementId, total) {
+            const $tbody = $(`#${elementId}`);
+            if (!data || data.length === 0) {
+                $tbody.html('<tr><td colspan="3" class="text-muted">暂无数据</td></tr>');
+                return;
+            }
+            const rows = data.map(item => {
+                const percent = total > 0 ? ((item.count / total) * 100).toFixed(1) : 0;
+                const endpointName = item.endpoint.replace('/', '') || 'API';
+                return `
+                    <tr>
+                        <td><code>${item.endpoint}</code></td>
+                        <td>${item.count.toLocaleString()}</td>
+                        <td>
+                            <div class="percent-bar">
+                                <div class="percent-fill" style="width: ${percent}%"></div>
+                                <span>${percent}%</span>
+                            </div>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+            $tbody.html(rows);
+        }
+
+        function renderKeys(keys) {
+            $('#stat-keys').text(keys.length);
+
+            if (keys.length === 0) {
+                $('#keys-list').html(`
+                    <div class="empty-state">
+                        <div class="empty-state-icon">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <rect x="3" y="3" width="18" height="18" rx="2" ry="2"/>
+                                <path d="M7 16V3M17 16V3M7 21h10"/>
+                            </svg>
+                        </div>
+                        <h3>暂无 API Key</h3>
+                        <p>点击上方按钮创建您的第一个 API Key</p>
+                    </div>
+                `);
+                return;
+            }
+
+            let html = '';
+            keys.forEach(function(key) {
+                html += `
+                    <div class="key-card" data-id="${key.id}">
+                        <div class="key-header">
+                            <div class="key-name">${key.key_name}</div>
+                            <div class="key-status ${key.status === 1 ? 'active' : 'inactive'}">
+                                ${key.status === 1 ? '启用' : '禁用'}
+                            </div>
+                        </div>
+                        <div class="key-meta">
+                            <div class="key-meta-item">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="M16 11V7a4 4 0 0 0-8 0v4M5 9h14l1 12H4L5 9"/>
+                                </svg>
+                                使用次数: ${key.usage_count || 0}
+                            </div>
+                            <div class="key-meta-item">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <rect x="3" y="4" width="18" height="18" rx="2" ry="2"/>
+                                    <line x1="16" y1="2" x2="16" y2="6"/>
+                                    <line x1="8" y1="2" x2="8" y2="6"/>
+                                    <line x1="3" y1="10" x2="21" y2="10"/>
+                                </svg>
+                                创建时间: ${key.created_at}
+                            </div>
+                            ${key.last_used_at ? `
+                                <div class="key-meta-item">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                        <circle cx="12" cy="12" r="10"/>
+                                        <polyline points="12 6 12 12 16 14"/>
+                                    </svg>
+                                    最后使用: ${key.last_used_at}
+                                </div>
+                            ` : ''}
+                        </div>
+                        <div class="key-value">
+                            <span>********************</span>
+                            <button class="btn btn-sm btn-outline view-key-btn" data-id="${key.id}">查看</button>
+                        </div>
+                        <div class="key-actions">
+                            <button class="btn btn-sm btn-outline toggle-key-btn" data-id="${key.id}" data-status="${key.status}">
+                                ${key.status === 1 ? '禁用' : '启用'}
+                            </button>
+                            <button class="btn btn-sm btn-outline reset-key-btn" data-id="${key.id}">重置</button>
+                            <button class="btn btn-sm btn-danger delete-key-btn" data-id="${key.id}">删除</button>
+                        </div>
+                    </div>
+                `;
+            });
+            $('#keys-list').html(html);
+        }
+
+        function setupEvents() {
+            $('#logout-btn').on('click', logout);
+            $('#create-key-btn').on('click', function() {
+                $('#create-modal').addClass('active');
+            });
+            $('#close-create, #cancel-create, #close-confirm, #confirm-cancel, #close-show-key, #close-show-key-btn').on('click', function() {
+                $(this).closest('.modal-overlay').removeClass('active');
+            });
+            $('#confirm-create').on('click', createKey);
+            $('#copy-new-key').on('click', copyNewKey);
+
+            $(document).on('click', '.view-key-btn', function() {
+                showMessage('API Key 已隐藏，请妥善保管', 'success');
+            });
+            $(document).on('click', '.toggle-key-btn', function() {
+                const id = $(this).data('id');
+                const currentStatus = $(this).data('status');
+                toggleKey(id, currentStatus === 1 ? 0 : 1);
+            });
+            $(document).on('click', '.reset-key-btn', function() {
+                const id = $(this).data('id');
+                pendingAction = { type: 'reset', id };
+                $('#confirm-title').text('重置 API Key');
+                $('#confirm-message').text('确定要重置此 API Key 吗？旧 Key 将立即失效！');
+                $('#confirm-modal').addClass('active');
+            });
+            $(document).on('click', '.delete-key-btn', function() {
+                const id = $(this).data('id');
+                pendingAction = { type: 'delete', id };
+                $('#confirm-title').text('删除 API Key');
+                $('#confirm-message').text('确定要删除此 API Key 吗？此操作不可恢复！');
+                $('#confirm-modal').addClass('active');
+            });
+            $('#confirm-action').on('click', executePendingAction);
+        }
+
+        function createKey() {
+            const name = $('#new-key-name').val() || '我的密钥';
+            $.post('/user/keys/create', JSON.stringify({ name }), function(res) {
+                if (res.status === 200) {
+                    $('#new-key-name').val('');
+                    $('#create-modal').removeClass('active');
+                    $('#new-key-display').text(res.data.api_key);
+                    $('#show-key-modal').addClass('active');
+                    loadKeys();
+                }
+            }).fail(function(xhr) {
+                const err = xhr.responseJSON?.message || '创建失败';
+                showMessage(err, 'error');
+            });
+        }
+
+        function copyNewKey() {
+            const key = $('#new-key-display').text();
+            navigator.clipboard.writeText(key).then(function() {
+                showMessage('已复制到剪贴板！', 'success');
+            });
+        }
+
+        function toggleKey(id, status) {
+            $.post(`/user/keys/${id}/toggle`, JSON.stringify({ status }), function(res) {
+                if (res.status === 200) {
+                    showMessage('状态已更新', 'success');
+                    loadKeys();
+                }
+            }).fail(function() {
+                showMessage('操作失败', 'error');
+            });
+        }
+
+        function executePendingAction() {
+            if (!pendingAction) return;
+            const { type, id } = pendingAction;
+
+            if (type === 'reset') {
+                $.post(`/user/keys/${id}/reset`, {}, function(res) {
+                    if (res.status === 200) {
+                        $('#confirm-modal').removeClass('active');
+                        $('#new-key-display').text(res.data.api_key);
+                        $('#show-key-modal').addClass('active');
+                        loadKeys();
+                    }
+                }).fail(function() {
+                    showMessage('重置失败', 'error');
+                });
+            } else if (type === 'delete') {
+                $.post(`/user/keys/${id}/delete`, {}, function(res) {
+                    if (res.status === 200) {
+                        $('#confirm-modal').removeClass('active');
+                        showMessage('删除成功', 'success');
+                        loadKeys();
+                    }
+                }).fail(function() {
+                    showMessage('删除失败', 'error');
+                });
+            }
+            pendingAction = null;
+        }
+
+        function logout() {
+            $.post('/user/logout', {}, function() {
+                window.location.href = '/user';
+            });
+        }
+
+        function showMessage(text, type) {
+            const msg = $('#main-message');
+            msg.removeClass('success error').addClass(type).text(text).show();
+            setTimeout(function() {
+                msg.hide();
+            }, 4000);
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,681 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="Cache-Control" content="no-store, no-cache, must-revalidate, max-age=0">
+    <meta http-equiv="Pragma" content="no-cache">
+    <meta http-equiv="Expires" content="Thu, 01 Jan 1970 00:00:00 GMT">
+    <title>API 可用性监控 · MusicAPI</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <style>
+        :root {
+            --c-bg: #f0f2f5;
+            --c-surface: #fff;
+            --c-border: #e8eaed;
+            --c-text: #1a1a1a;
+            --c-text-secondary: #5f6368;
+            --c-text-muted: #9aa0a6;
+            --c-accent: #1a1a1a;
+            --c-success: #34a853;
+            --c-danger: #ea4335;
+            --c-warning: #fbbc04;
+            --c-info: #4285f4;
+            --radius: 12px;
+            --shadow: 0 1px 3px rgba(0,0,0,.06), 0 1px 2px rgba(0,0,0,.04);
+            --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: var(--font);
+            background: var(--c-bg);
+            color: var(--c-text);
+            min-height: 100vh;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        .topbar {
+            background: #1a1a1a;
+            padding: 0 28px;
+            height: 56px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            position: sticky;
+            top: 0;
+            z-index: 10;
+        }
+        .topbar-brand {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        .topbar-brand h1 {
+            color: #fff;
+            font-size: 15px;
+            font-weight: 600;
+            letter-spacing: -0.2px;
+        }
+        .topbar-brand .ver {
+            font-size: 10px;
+            color: #666;
+            font-weight: 400;
+        }
+        .topbar-actions {
+            display: flex;
+            align-items: center;
+            gap: 18px;
+        }
+        .topbar-actions a {
+            color: #888;
+            text-decoration: none;
+            font-size: 12px;
+            transition: color .2s;
+        }
+        .topbar-actions a:hover { color: #fff; }
+        .live-badge {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 12px;
+            color: #aaa;
+        }
+        .live-dot {
+            width: 7px; height: 7px; border-radius: 50%;
+            background: var(--c-success);
+            animation: pulse 2s infinite;
+        }
+        .live-dot.down { background: var(--c-danger); animation: none; }
+        .live-dot.warning { background: var(--c-warning); }
+        @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.4} }
+
+        .refresh-timer {
+            font-size: 11px;
+            color: #666;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .container {
+            max-width: 1280px;
+            margin: 0 auto;
+            padding: 24px 28px;
+        }
+
+        .stats-row {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 16px;
+            margin-bottom: 20px;
+        }
+        .stat-card {
+            background: var(--c-surface);
+            border-radius: var(--radius);
+            padding: 20px 24px;
+            box-shadow: var(--shadow);
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            transition: transform .15s;
+        }
+        .stat-card:hover { transform: translateY(-2px); }
+        .stat-icon {
+            width: 44px; height: 44px; border-radius: 10px;
+            display: flex; align-items: center; justify-content: center;
+            flex-shrink: 0;
+        }
+        .stat-icon.green { background: #e6f4ea; color: var(--c-success); }
+        .stat-icon.blue { background: #e8f0fe; color: var(--c-info); }
+        .stat-icon.amber { background: #fef7e0; color: var(--c-warning); }
+        .stat-icon.red { background: #fce8e6; color: var(--c-danger); }
+        .stat-icon svg { width: 20px; height: 20px; }
+        .stat-body { flex: 1; }
+        .stat-label {
+            font-size: 11px; color: var(--c-text-muted);
+            text-transform: uppercase; letter-spacing: .5px;
+            font-weight: 600; margin-bottom: 4px;
+        }
+        .stat-value {
+            font-size: 26px; font-weight: 700; line-height: 1;
+        }
+        .stat-sub {
+            font-size: 11px; color: var(--c-text-muted);
+            margin-top: 4px;
+        }
+
+        .charts-grid {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 16px;
+            margin-bottom: 20px;
+        }
+        .charts-grid.wide { grid-template-columns: 1fr 1fr; }
+        .chart-card {
+            background: var(--c-surface);
+            border-radius: var(--radius);
+            padding: 20px 24px;
+            box-shadow: var(--shadow);
+        }
+        .chart-card.full { grid-column: 1 / -1; }
+        .chart-card h3 {
+            font-size: 13px; font-weight: 600;
+            color: var(--c-text-secondary);
+            margin-bottom: 16px;
+            display: flex; align-items: center; gap: 8px;
+        }
+        .chart-card h3 .dot {
+            width: 6px; height: 6px; border-radius: 50%;
+            background: var(--c-accent);
+        }
+        .chart-wrap {
+            position: relative;
+            width: 100%;
+        }
+        .chart-wrap canvas { width: 100% !important; }
+
+        .timeline-card {
+            background: var(--c-surface);
+            border-radius: var(--radius);
+            padding: 20px 24px;
+            box-shadow: var(--shadow);
+            margin-bottom: 20px;
+        }
+        .timeline-card h3 {
+            font-size: 13px; font-weight: 600;
+            color: var(--c-text-secondary);
+            margin-bottom: 12px;
+        }
+        .timeline {
+            max-height: 360px;
+            overflow-y: auto;
+        }
+        .timeline-item {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            padding: 10px 0;
+            border-bottom: 1px solid var(--c-border);
+            transition: background .1s;
+        }
+        .timeline-item:hover { background: #fafafa; margin: 0 -12px; padding: 10px 12px; border-radius: 6px; }
+        .timeline-item:last-child { border-bottom: none; }
+        .tl-dot {
+            width: 9px; height: 9px; border-radius: 50%;
+            flex-shrink: 0;
+        }
+        .tl-dot.up { background: var(--c-success); box-shadow: 0 0 6px rgba(52,168,83,.4); }
+        .tl-dot.down { background: var(--c-danger); box-shadow: 0 0 6px rgba(234,67,53,.4); }
+        .tl-dot.warning { background: var(--c-warning); }
+        .tl-time {
+            font-size: 12px; color: var(--c-text-muted);
+            min-width: 130px; font-variant-numeric: tabular-nums;
+        }
+        .tl-status {
+            font-size: 12px; font-weight: 600; min-width: 36px;
+        }
+        .tl-status.up { color: var(--c-success); }
+        .tl-status.down { color: var(--c-danger); }
+        .tl-status.warning { color: var(--c-warning); }
+        .tl-latency {
+            font-size: 11px; color: var(--c-text-muted);
+            font-family: "SF Mono", "Fira Code", monospace;
+            margin-left: auto;
+        }
+
+        .subscribe-card {
+            background: linear-gradient(135deg, #1a1a1a 0%, #2a2a2a 100%);
+            border-radius: var(--radius);
+            padding: 20px 24px;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 20px;
+            flex-wrap: wrap;
+        }
+        .subscribe-card .sub-icon { font-size: 28px; flex-shrink: 0; }
+        .subscribe-card .sub-text { flex: 1; min-width: 180px; }
+        .subscribe-card .sub-title { font-size: 14px; font-weight: 600; color: #fff; margin-bottom: 4px; }
+        .subscribe-card .sub-desc { font-size: 12px; color: #888; }
+        .subscribe-card .sub-form { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+        .subscribe-card .sub-input {
+            padding: 10px 14px;
+            border: 1px solid #444;
+            border-radius: 8px;
+            font-size: 13px;
+            background: rgba(255,255,255,.08);
+            color: #fff;
+            outline: none;
+            min-width: 220px;
+            transition: border-color .2s;
+            font-family: var(--font);
+        }
+        .subscribe-card .sub-input::placeholder { color: #666; }
+        .subscribe-card .sub-input:focus { border-color: #888; }
+        .subscribe-card .sub-btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 8px;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all .2s;
+            font-family: var(--font);
+            white-space: nowrap;
+        }
+        .sub-btn.subscribe { background: #fff; color: #1a1a1a; }
+        .sub-btn.subscribe:hover { background: #e0e0e0; }
+        .sub-btn.unsubscribe { background: transparent; color: #999; border: 1px solid #555; }
+        .sub-btn.unsubscribe:hover { background: rgba(234,67,53,.15); color: #ea4335; border-color: #ea4335; }
+        .sub-msg { font-size: 12px; margin-top: 6px; }
+        .sub-msg.success { color: #34a853; }
+        .sub-msg.error { color: #ea4335; }
+
+        @media (max-width: 900px) {
+            .stats-row { grid-template-columns: repeat(2, 1fr); }
+            .charts-grid, .charts-grid.wide { grid-template-columns: 1fr; }
+            .container { padding: 16px; }
+            .topbar { padding: 0 16px; }
+        }
+        @media (max-width: 500px) {
+            .stats-row { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+    <div class="topbar">
+        <div class="topbar-brand">
+            <h1>API 可用性监控</h1>
+            <span class="ver">MusicAPI</span>
+        </div>
+        <div class="topbar-actions">
+            <span class="refresh-timer" id="refresh-timer">60s 后刷新</span>
+            <span class="live-badge">
+                <span class="live-dot" id="live-dot"></span>
+                <span id="live-text">检测中</span>
+            </span>
+            <a href="/">← 返回首页</a>
+        </div>
+    </div>
+
+    <div class="container">
+        <div class="stats-row">
+            <div class="stat-card">
+                <div class="stat-icon" id="status-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg></div>
+                <div class="stat-body">
+                    <div class="stat-label">当前状态</div>
+                    <div class="stat-value" id="s-status">-</div>
+                    <div class="stat-sub" id="s-lastcheck">-</div>
+                </div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon blue"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20V10"/><path d="M18 20V4"/><path d="M6 20v-4"/></svg></div>
+                <div class="stat-body">
+                    <div class="stat-label">今日可用率</div>
+                    <div class="stat-value" id="s-availability">-</div>
+                    <div class="stat-sub" id="s-checkcount">-</div>
+                </div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon amber"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></div>
+                <div class="stat-body">
+                    <div class="stat-label">平均响应时间</div>
+                    <div class="stat-value" id="s-latency">-</div>
+                    <div class="stat-sub">毫秒 (ms)</div>
+                </div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon green"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg></div>
+                <div class="stat-body">
+                    <div class="stat-label">今日检测次数</div>
+                    <div class="stat-value" id="s-checks">-</div>
+                    <div class="stat-sub">每15分钟一次</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="subscribe-card">
+            <div class="sub-icon">📬</div>
+            <div class="sub-text">
+                <div class="sub-title">状态变化邮件通知</div>
+                <div class="sub-desc">当 API 异常或恢复时，自动发送邮件提醒</div>
+            </div>
+            <div class="sub-form">
+                <input type="email" class="sub-input" id="sub-email" placeholder="输入你的邮箱地址">
+                <button class="sub-btn subscribe" id="sub-btn" onclick="doSubscribe()">订阅通知</button>
+                <div class="sub-msg" id="sub-msg"></div>
+            </div>
+        </div>
+
+        <div class="charts-grid">
+            <div class="chart-card">
+                <h3><span class="dot"></span>今日响应时间趋势（小时级）</h3>
+                <div class="chart-wrap"><canvas id="chart-hourly"></canvas></div>
+            </div>
+            <div class="chart-card">
+                <h3><span class="dot"></span>延迟分布</h3>
+                <div class="chart-wrap"><canvas id="chart-latency-dist"></canvas></div>
+            </div>
+        </div>
+
+        <div class="charts-grid wide">
+            <div class="chart-card">
+                <h3><span class="dot"></span>7日可用性趋势</h3>
+                <div class="chart-wrap"><canvas id="chart-daily"></canvas></div>
+            </div>
+            <div class="chart-card">
+                <h3><span class="dot"></span>7日平均延迟趋势</h3>
+                <div class="chart-wrap"><canvas id="chart-daily-latency"></canvas></div>
+            </div>
+        </div>
+
+        <div class="timeline-card">
+            <h3>最近检测记录</h3>
+            <div class="timeline" id="timeline">
+                <div style="text-align:center;color:var(--c-text-muted);padding:40px;">加载中...</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        var charts = {};
+        var refreshCountdown = 60;
+
+        function destroyCharts() {
+            Object.values(charts).forEach(function(c) { if (c) c.destroy(); });
+            charts = {};
+        }
+
+        function buildHourlyChart(hourly) {
+            var labels = hourly.map(function(h) { return h.hour; });
+            var avgData = hourly.map(function(h) { return h.avg_latency; });
+            var maxData = hourly.map(function(h) { return h.max_latency; });
+
+            var ctx = document.getElementById('chart-hourly').getContext('2d');
+            charts.hourly = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: '平均延迟 (ms)',
+                        data: avgData,
+                        backgroundColor: 'rgba(26,26,26,.7)',
+                        borderRadius: 4,
+                        order: 2
+                    }, {
+                        label: '最大延迟 (ms)',
+                        data: maxData,
+                        type: 'line',
+                        borderColor: '#ea4335',
+                        backgroundColor: 'rgba(234,67,53,.08)',
+                        borderWidth: 1.5,
+                        pointRadius: 2,
+                        pointHoverRadius: 5,
+                        tension: .3,
+                        fill: true,
+                        order: 1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    interaction: { mode: 'index', intersect: false },
+                    plugins: { legend: { display: true, position: 'top', labels: { usePointStyle: true, padding: 20, font: { size: 11 } } } },
+                    scales: {
+                        x: { grid: { display: false }, ticks: { font: { size: 10 }, maxTicksLimit: 12 } },
+                        y: { beginAtZero: true, grid: { color: '#f0f0f0' }, ticks: { font: { size: 10 }, callback: function(v) { return v + 'ms'; } } }
+                    }
+                }
+            });
+        }
+
+        function buildLatencyDistChart(data) {
+            var ctx = document.getElementById('chart-latency-dist').getContext('2d');
+            charts.latencyDist = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: data.map(function(d) { return d.label; }),
+                    datasets: [{
+                        data: data.map(function(d) { return d.value; }),
+                        backgroundColor: data.map(function(d) { return d.color; }),
+                        borderWidth: 2,
+                        borderColor: '#fff',
+                        hoverBorderColor: '#fff'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    cutout: '60%',
+                    plugins: {
+                        legend: { position: 'bottom', labels: { usePointStyle: true, padding: 14, font: { size: 10 }, generateLabels: function(chart) {
+                            var data = chart.data;
+                            return data.labels.map(function(label, i) {
+                                var value = data.datasets[0].data[i];
+                                return { text: label + ' (' + value + ')', fillStyle: data.datasets[0].backgroundColor[i], strokeStyle: data.datasets[0].backgroundColor[i], pointStyle: 'circle', index: i };
+                            });
+                        }}}
+                    }
+                }
+            });
+        }
+
+        function buildDailyChart(daily) {
+            var labels = daily.map(function(d) { return d.date.slice(5); });
+            var availData = daily.map(function(d) { return d.availability; });
+
+            var ctx = document.getElementById('chart-daily').getContext('2d');
+            charts.daily = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: '可用率 (%)',
+                        data: availData,
+                        borderColor: '#34a853',
+                        backgroundColor: 'rgba(52,168,83,.1)',
+                        borderWidth: 2,
+                        pointRadius: 4,
+                        pointBackgroundColor: '#34a853',
+                        pointBorderColor: '#fff',
+                        pointBorderWidth: 2,
+                        pointHoverRadius: 7,
+                        tension: .25,
+                        fill: true
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        x: { grid: { display: false }, ticks: { font: { size: 10 } } },
+                        y: { min: 90, max: 100, grid: { color: '#f0f0f0' }, ticks: { font: { size: 10 }, callback: function(v) { return v + '%'; } } }
+                    }
+                }
+            });
+        }
+
+        function buildDailyLatencyChart(daily) {
+            var labels = daily.map(function(d) { return d.date.slice(5); });
+            var latData = daily.map(function(d) { return d.avg_latency; });
+
+            var ctx = document.getElementById('chart-daily-latency').getContext('2d');
+            charts.dailyLatency = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: '平均延迟 (ms)',
+                        data: latData,
+                        backgroundColor: latData.map(function(v) { return v > 200 ? 'rgba(234,67,53,.6)' : 'rgba(26,26,26,.6)'; }),
+                        borderRadius: 6
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        x: { grid: { display: false }, ticks: { font: { size: 10 } } },
+                        y: { beginAtZero: true, grid: { color: '#f0f0f0' }, ticks: { font: { size: 10 }, callback: function(v) { return v + 'ms'; } } }
+                    }
+                }
+            });
+        }
+
+        function renderTimeline(history) {
+            var timeline = document.getElementById('timeline');
+            if (!history || !history.length) {
+                timeline.innerHTML = '<div style="text-align:center;color:var(--c-text-muted);padding:40px;">暂无检测记录</div>';
+                return;
+            }
+            var html = '';
+            history.slice(0, 30).forEach(function(item) {
+                var cls = item.status;
+                var stText = cls === 'up' ? '正常' : (cls === 'warning' ? '缓慢' : '异常');
+                var latText = item.latency >= 0 ? item.latency + 'ms' : '超时';
+                html += '<div class="timeline-item">' +
+                    '<div class="tl-dot ' + cls + '"></div>' +
+                    '<div class="tl-time">' + item.time + '</div>' +
+                    '<div class="tl-status ' + cls + '">' + stText + '</div>' +
+                    '<div class="tl-latency">' + latText + '</div>' +
+                    '</div>';
+            });
+            timeline.innerHTML = html;
+        }
+
+        function updateUI(data) {
+            var st = data.current_status;
+            var dot = document.getElementById('live-dot');
+            var txt = document.getElementById('live-text');
+            var sSt = document.getElementById('s-status');
+            var sIcon = document.getElementById('status-icon');
+
+            if (st === 'up') {
+                dot.className = 'live-dot'; txt.textContent = '服务正常';
+                sSt.textContent = '正常'; sSt.style.color = 'var(--c-success)';
+                sIcon.className = 'stat-icon green';
+            } else if (st === 'warning') {
+                dot.className = 'live-dot warning'; txt.textContent = '响应缓慢';
+                sSt.textContent = '缓慢'; sSt.style.color = 'var(--c-warning)';
+                sIcon.className = 'stat-icon amber';
+            } else {
+                dot.className = 'live-dot down'; txt.textContent = '服务异常';
+                sSt.textContent = '异常'; sSt.style.color = 'var(--c-danger)';
+                sIcon.className = 'stat-icon red';
+            }
+
+            document.getElementById('s-lastcheck').textContent = '上次检测: ' + data.last_check;
+            var avail = data.today_availability;
+            var availEl = document.getElementById('s-availability');
+            availEl.textContent = avail + '%';
+            availEl.style.color = avail >= 95 ? 'var(--c-success)' : (avail >= 80 ? 'var(--c-warning)' : 'var(--c-danger)');
+            document.getElementById('s-checkcount').textContent = '今日 ' + data.today_checks + ' 次检测';
+            document.getElementById('s-latency').textContent = data.avg_latency + 'ms';
+            document.getElementById('s-checks').textContent = data.today_checks;
+        }
+
+        function loadData() {
+            fetch('/api/health/monitor?' + Date.now(), { cache: 'no-store' })
+                .then(function(r) { return r.json(); })
+                .then(function(d) {
+                    if (d.status !== 200) return;
+                    var data = d.data;
+                    updateUI(data);
+                    renderTimeline(data.history);
+                    destroyCharts();
+                    if (data.hourly && data.hourly.length) buildHourlyChart(data.hourly);
+                    if (data.latency_distribution && data.latency_distribution.length) buildLatencyDistChart(data.latency_distribution);
+                    if (data.daily && data.daily.length) buildDailyChart(data.daily);
+                    if (data.daily && data.daily.length) buildDailyLatencyChart(data.daily);
+                    refreshCountdown = 60;
+                })
+                .catch(function() {
+                    document.getElementById('live-text').textContent = '连接失败';
+                    document.getElementById('live-dot').className = 'live-dot down';
+                });
+        }
+
+        function updateTimer() {
+            refreshCountdown--;
+            if (refreshCountdown <= 0) {
+                loadData();
+                refreshCountdown = 60;
+            }
+            document.getElementById('refresh-timer').textContent = refreshCountdown + 's 后刷新';
+        }
+
+        loadData();
+        setInterval(updateTimer, 1000);
+
+        var subscribedEmail = '';
+
+        function showMsg(text, cls) {
+            var el = document.getElementById('sub-msg');
+            el.textContent = text;
+            el.className = 'sub-msg ' + cls;
+            setTimeout(function() { el.textContent = ''; el.className = 'sub-msg'; }, 5000);
+        }
+
+        function doSubscribe() {
+            var email = document.getElementById('sub-email').value.trim();
+            if (!email || email.indexOf('@') === -1) {
+                showMsg('请输入有效的邮箱地址', 'error');
+                return;
+            }
+            var btn = document.getElementById('sub-btn');
+            btn.disabled = true;
+            btn.textContent = '提交中...';
+            fetch('/api/health/subscribe', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ email: email }),
+                cache: 'no-store'
+            }).then(function(r) { return r.json(); }).then(function(d) {
+                if (d.success) {
+                    subscribedEmail = email;
+                    btn.textContent = '取消订阅';
+                    btn.className = 'sub-btn unsubscribe';
+                    btn.onclick = doUnsubscribe;
+                    showMsg('订阅成功！状态变化时将收到邮件通知', 'success');
+                } else {
+                    showMsg(d.message || '订阅失败', 'error');
+                    btn.disabled = false;
+                    btn.textContent = '订阅通知';
+                }
+            }).catch(function() {
+                showMsg('网络错误，请重试', 'error');
+                btn.disabled = false;
+                btn.textContent = '订阅通知';
+            });
+        }
+
+        function doUnsubscribe() {
+            var btn = document.getElementById('sub-btn');
+            btn.disabled = true;
+            btn.textContent = '处理中...';
+            fetch('/api/health/unsubscribe', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ email: subscribedEmail }),
+                cache: 'no-store'
+            }).then(function(r) { return r.json(); }).then(function(d) {
+                if (d.success) {
+                    subscribedEmail = '';
+                    document.getElementById('sub-email').value = '';
+                    btn.textContent = '订阅通知';
+                    btn.className = 'sub-btn subscribe';
+                    btn.onclick = doSubscribe;
+                    showMsg('已取消订阅', 'success');
+                } else {
+                    showMsg(d.message || '取消失败', 'error');
+                }
+                btn.disabled = false;
+            }).catch(function() {
+                showMsg('网络错误，请重试', 'error');
+                btn.disabled = false;
+            });
+        }
+    </script>
+</body>
+</html>

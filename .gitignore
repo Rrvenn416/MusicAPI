@@ -1,10 +1,56 @@
-.idea
-.vscode
+# ===== 敏感信息 =====
+.env
+*.env
+config.local.py
 
-venv
-.venv
+# ===== Cookie 文件 =====
+cookie.txt
+cookies*.txt
+cookies*.json
 
-__pycache__
-*.pyc
+# ===== 日志文件 =====
+*.log
+musicapi.log
+music_api.log
+kukebot.log
+
+# ===== 下载目录 =====
+downloads/
+
+# ===== Python =====
+__pycache__/
+*.py[cod]
 *.pyo
-*.pyd
+*.egg-info/
+dist/
+build/
+*.egg
+.eggs/
+
+# ===== 虚拟环境 =====
+venv/
+.venv/
+env/
+.env/
+
+# ===== IDE =====
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# ===== 系统文件 =====
+.htaccess
+.user.ini
+.DS_Store
+Thumbs.db
+
+# ===== 临时文件 =====
+proxy_cache.json
+*.tmp
+*.bak
+
+# ===== 数据库备份 =====
+*.sql
+*.dump

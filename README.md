@@ -1,312 +1,243 @@
-# 网易云音乐无损解析
+# MusicAPI - 网易云音乐 API 服务
 
-<div align="center">
+基于 Flask 的网易云音乐 API 代理服务，提供歌曲搜索、解析、下载、歌单/专辑详情等功能，附带用户系统、API Key 管理、后台统计面板。
 
-![GitHub stars](https://img.shields.io/github/stars/Suxiaoqinx/Netease_url?style=flat-square)
-![GitHub forks](https://img.shields.io/github/forks/Suxiaoqinx/Netease_url?style=flat-square)
-![GitHub issues](https://img.shields.io/github/issues/Suxiaoqinx/Netease_url?style=flat-square)
-![GitHub license](https://img.shields.io/github/license/Suxiaoqinx/Netease_url?style=flat-square)
+## 功能特性
 
-**功能强大的网易云音乐解析工具**
+- 歌曲信息获取（URL、歌词、详情）
+- 音乐搜索
+- 歌单 / 专辑详情解析
+- 音乐下载（支持多音质）
+- 音频流代理（解决跨域播放）
+- 用户注册 / 登录系统
+- API Key 管理（创建、启用/禁用、重置）
+- 管理后台（调用统计、用户管理、公告管理、健康监控）
+- 健康监控 + 邮件通知
+- 代理池支持
+- 兼容旧版 `api.php` 格式（Scratch 扩展）
 
-支持歌曲搜索 | 单曲解析 | 歌单解析 | 专辑解析 | 音乐下载
+## 技术栈
 
-[在线体验](https://wyapi.toubiec.cn) • [使用文档](./使用文档.md) • [问题反馈](https://github.com/Suxiaoqinx/Netease_url/issues)
+- Python 3.6+
+- Flask
+- MySQL / MariaDB
+- AES 加密（网易云 eapi 接口）
+- WebSocket（KukeChat Bot）
 
-</div>
+## 快速开始
 
----
+### 1. 克隆项目
 
-> **⚠️ 重要声明**  
-> 本项目采用 MIT 许可证开源。根据 MIT 许可证的条款，任何个人或组织均可自由使用、修改和分发本项目的源代码，包括用于商业项目。
-
-**注意**：本项目旨在为开源社区做贡献，我们鼓励用户：
-- 在遵守开源精神的前提下使用和分享代码
-- 如有改进，欢迎贡献回本项目
-- 在商业使用中，请考虑对开源项目的支持和回馈
-
-虽然 MIT 许可证允许商业使用，但我们希望用户能尊重开源精神，合理使用本项目。
-
-## ✨ 功能特性
-
-### 🎵 核心功能
-- **🔍 歌曲搜索**：支持关键词搜索网易云音乐库中的歌曲
-- **🎧 单曲解析**：解析单首歌曲的详细信息和下载链接
-- **📋 歌单解析**：批量解析歌单中的所有歌曲信息
-- **💿 专辑解析**：批量解析专辑中的所有歌曲信息
-- **⬇️ 音乐下载**：支持多种音质的音乐文件下载
-
-### 🎼 音质支持
-- `standard`：标准音质 (128kbps)
-- `exhigh`：极高音质 (320kbps)
-- `lossless`：无损音质 (FLAC)
-- `hires`：Hi-Res音质 (24bit/96kHz)
-- `jyeffect`：高清环绕声
-- `sky`：沉浸环绕声
-- `jymaster`：超清母带
-
-### 🌐 使用方式
-- **Web界面**：直观友好的网页操作界面
-- **RESTful API**：完整的API接口支持
-- **批量处理**：支持歌单和专辑的批量解析
-- **多格式支持**：支持ID和链接多种输入格式
-
----
-
-## 🚀 快速开始
-
-### 环境要求
-- Python 3.7+
-- 网易云音乐黑胶会员账号
-
-### 安装步骤
-
-#### 1. 克隆项目
 ```bash
-git clone https://github.com/Suxiaoqinx/Netease_url.git
-cd Netease_url
+git clone https://github.com/your-username/MusicAPI.git
+cd MusicAPI
 ```
 
-#### 2. 安装依赖
+### 2. 安装依赖
+
 ```bash
 pip install -r requirements.txt
 ```
 
-#### 3. 配置Cookie
-在 `cookie.txt` 文件中填入黑胶会员账号的Cookie：
+### 3. 配置环境变量
 
-> 💡 **获取Cookie方法**：登录网易云音乐网页版 → F12开发者工具 → Network标签页 → 复制任意请求的Cookie值
+复制 `.env.example` 为 `.env` 并填入实际配置：
 
-#### 4. 启动服务
+```bash
+cp .env.example .env
+```
+
+编辑 `.env` 文件，**必须填写**以下配置：
+
+| 变量 | 说明 |
+|------|------|
+| `DB_HOST` | 数据库地址 |
+| `DB_USER` | 数据库用户名 |
+| `DB_PASSWORD` | 数据库密码 |
+| `DB_NAME` | 数据库名称 |
+| `SECRET_KEY` | Flask 密钥（随机字符串） |
+| `ADMIN_PASSWORD` | 管理后台登录密码 |
+
+### 4. 初始化数据库
+
+```sql
+CREATE DATABASE IF NOT EXISTS musicapi DEFAULT CHARSET utf8mb4 COLLATE utf8mb4_unicode_ci;
+
+USE musicapi;
+
+CREATE TABLE IF NOT EXISTS api_logs (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    endpoint VARCHAR(500) NOT NULL,
+    method VARCHAR(10) NOT NULL,
+    ip_address VARCHAR(45) NOT NULL,
+    user_agent TEXT,
+    status_code INT DEFAULT 200,
+    user_id INT NULL,
+    api_key_id INT NULL,
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    INDEX idx_created_at (created_at),
+    INDEX idx_endpoint (endpoint(255)),
+    INDEX idx_user_id (user_id),
+    INDEX idx_api_key_id (api_key_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS daily_stats (
+    stat_date DATE PRIMARY KEY,
+    total_calls INT DEFAULT 0,
+    unique_visitors INT DEFAULT 0,
+    downloads INT DEFAULT 0,
+    searches INT DEFAULT 0
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+```
+
+> 启动时 `db_helper.py` 会自动创建 `users`、`api_keys`、`announcements`、`health_checks`、`health_subscribers` 表。
+
+### 5. 配置网易云 Cookie
+
+将你的网易云音乐 Cookie 写入 `cookie.txt` 文件（一行字符串格式）：
+
+```
+MUSIC_U=xxx; __csrf=xxx; os=pc; appver=8.9.70;
+```
+
+> 可通过 `cookie_manager.py` 扫码登录获取 Cookie。
+
+### 6. 启动服务
+
 ```bash
 python main.py
 ```
 
-#### 5. 访问界面
-打开浏览器访问：`http://localhost:5000`
+服务默认监听 `http://0.0.0.0:5000`。
 
-### 🐳 Docker部署
+### 使用 Gunicorn（生产环境推荐）
 
 ```bash
-# 使用Docker Compose
-docker-compose up -d
-
-# 或使用Docker
-docker build -t netease-music-api .
-docker run -d -p 5000:5000 netease-music-api
+pip install gunicorn
+gunicorn -w 4 -b 0.0.0.0:5000 main:app
 ```
 
----
+### 使用 systemd 守护进程
 
-## 📖 使用指南
+```ini
+# /etc/systemd/system/musicapi.service
+[Unit]
+Description=MusicAPI Service
+After=network.target
 
-### Web界面使用
+[Service]
+Type=simple
+User=www
+WorkingDirectory=/path/to/MusicAPI
+EnvironmentFile=/path/to/MusicAPI/.env
+ExecStart=/usr/bin/python3 /path/to/MusicAPI/main.py
+Restart=always
+RestartSec=5
 
-#### 🔍 歌曲搜索
-1. 选择功能：**歌曲搜索**
-2. 输入关键词（歌曲名、歌手名等）
-3. 点击**搜索**按钮
-4. 在搜索结果中点击**解析**或**下载**按钮
-
-#### 🎧 单曲解析
-1. 选择功能：**单曲解析**
-2. 输入歌曲ID或网易云音乐链接
-   - 支持格式：`1234567890` 或 `https://music.163.com/song?id=1234567890`
-3. 点击**解析**按钮查看歌曲信息
-
-#### 📋 歌单解析
-1. 选择功能：**歌单解析**
-2. 输入歌单ID或网易云音乐歌单链接
-   - 支持格式：`1234567890` 或 `https://music.163.com/playlist?id=1234567890`
-3. 点击**解析**按钮查看歌单中所有歌曲
-4. 点击单首歌曲的**解析**或**下载**按钮
-
-#### 💿 专辑解析
-1. 选择功能：**专辑解析**
-2. 输入专辑ID或网易云音乐专辑链接
-   - 支持格式：`1234567890` 或 `https://music.163.com/album?id=1234567890`
-3. 点击**解析**按钮查看专辑中所有歌曲
-4. 点击单首歌曲的**解析**或**下载**按钮
-
-#### ⬇️ 音乐下载
-1. 选择功能：**音乐下载**
-2. 输入歌曲ID或链接
-3. 选择音质（标准/极高/无损/Hi-Res等）
-4. 点击**下载**按钮
-
-### 支持的链接格式
-
-```
-# 歌曲链接
-https://music.163.com/song?id=1234567890
-https://music.163.com/#/song?id=1234567890
-
-# 歌单链接
-https://music.163.com/playlist?id=1234567890
-https://music.163.com/#/playlist?id=1234567890
-
-# 专辑链接
-https://music.163.com/album?id=1234567890
-https://music.163.com/#/album?id=1234567890
-
-# 直接使用ID
-1234567890
+[Install]
+WantedBy=multi-user.target
 ```
 
-## 🔌 API接口文档
-
-### 基础信息
-- **Base URL**: `http://localhost:5000`
-- **请求方式**: GET / POST
-- **响应格式**: JSON
-
-### 接口列表
-
-#### 1. 健康检查
-```http
-GET /health
-```
-**响应示例**:
-```json
-{
-  "status": "ok",
-  "message": "Service is running"
-}
+```bash
+systemctl daemon-reload
+systemctl enable --now musicapi
 ```
 
-#### 2. 歌曲搜索
-```http
-POST /search
-Content-Type: application/json
+## 项目结构
 
-{
-  "keywords": "周杰伦 稻香",
-  "limit": 10
-}
 ```
-**响应示例**:
-```json
-{
-  "code": 200,
-  "result": {
-    "songs": [
-      {
-        "id": 185668,
-        "name": "稻香",
-        "artists": ["周杰伦"],
-        "album": "魔杰座",
-        "duration": 223000
-      }
-    ]
-  }
-}
-```
-
-#### 3. 单曲解析
-```http
-POST /song
-Content-Type: application/json
-
-{
-  "id": "185668"
-}
+MusicAPI/
+├── main.py                 # Flask 主应用（路由、认证、中间件）
+├── config.py               # 配置管理（从环境变量读取）
+├── db_helper.py            # 数据库操作层
+├── music_api.py            # 网易云 API 封装（加密、请求）
+├── music_downloader.py     # 音乐下载器（标签写入、多格式）
+├── cookie_manager.py       # Cookie 管理（读写、验证、扫描登录）
+├── kukebot.py              # KukeChat 聊天机器人（可选）
+├── requirements.txt        # Python 依赖
+├── .env.example            # 环境变量模板
+├── .gitignore
+├── cookie.txt              # 网易云 Cookie（需自行配置）
+├── API.md                  # API 接口文档
+├── templates/              # Jinja2 模板
+│   ├── index.html          # 首页
+│   ├── docs.html           # API 在线文档
+│   ├── user_home.html      # 用户平台首页
+│   ├── user_dashboard.html # 用户控制台
+│   ├── admin_login.html    # 管理后台登录
+│   ├── admin_dashboard.html# 管理后台仪表盘
+│   └── health_monitor.html # 健康监控页面
+└── downloads/              # 音乐下载目录（gitignore）
 ```
 
-#### 4. 歌单解析
-```http
-POST /playlist
-Content-Type: application/json
+## API 接口
 
-{
-  "id": "123456789"
-}
+详见 [API.md](API.md)
+
+### 主要接口
+
+| 路径 | 方法 | 说明 | 认证 |
+|------|------|------|------|
+| `/` | GET | 首页 | 无 |
+| `/health` | GET | 健康检查 | 无 |
+| `/song` | GET/POST | 歌曲信息 | API Key |
+| `/search` | GET/POST | 音乐搜索 | API Key |
+| `/playlist` | GET/POST | 歌单详情 | API Key |
+| `/album` | GET/POST | 专辑详情 | API Key |
+| `/download` | GET/POST | 音乐下载 | API Key |
+| `/stream` | GET/POST | 音频流代理 | API Key |
+| `/api/stats` | GET | 公开统计 | API Key |
+| `/api/info` | GET | API 信息 | API Key |
+| `/user/register` | POST | 用户注册 | 无 |
+| `/user/login` | POST | 用户登录 | 无 |
+| `/user/me` | GET | 当前用户信息 | Session |
+| `/user/stats` | GET | 用户统计 | Session |
+| `/user/keys` | GET | 用户 API Keys | Session |
+| `/admin` | GET | 管理后台 | 密码 |
+
+### API Key 认证方式
+
+所有 API 接口均需携带 API Key，支持两种方式：
+
+```bash
+# 方式 1：Authorization 请求头（推荐）
+curl -H "Authorization: Bearer YOUR_API_KEY" https://your-domain/song?id=185668
+
+# 方式 2：URL 参数
+curl "https://your-domain/song?id=185668&api_key=YOUR_API_KEY"
 ```
 
-#### 5. 专辑解析
-```http
-POST /album
-Content-Type: application/json
+## 管理后台
 
-{
-  "id": "123456789"
-}
-```
+访问 `/admin`，输入管理员密码登录后可查看：
+- 总体调用统计
+- 每日 / 每小时趋势
+- 接口分布排行
+- 用户管理
+- API Key 管理
+- 公告管理
+- 健康监控
 
-#### 6. 音乐下载
-```http
-POST /download
-Content-Type: application/json
+## 用户平台
 
-{
-  "id": "185668",
-  "quality": "lossless"
-}
-```
-**响应**: 直接返回音频文件流
+访问 `/user`，注册登录后可：
+- 管理个人 API Keys（创建、启用/禁用、重置、删除）
+- 查看个人调用统计（总调用、今日调用、端点详情）
+- 每日调用趋势图
 
----
+## 健康监控
 
-## 音质参数说明（仅限单曲解析）
-
-- `standard`：标准音质
-- `exhigh`：极高音质
-- `lossless`：无损音质
-- `hires`：Hi-Res音质
-- `jyeffect`：高清环绕声
-- `sky`：沉浸环绕声
-- `jymaster`：超清母带
-
-> 黑胶VIP音质：standard, exhigh, lossless, hires, jyeffect  
-> 黑胶SVIP音质：sky, jymaster
-
----
-
-## Docker 一键部署
-
-1. **修改参数**
-
-   - 如需修改端口，请编辑 `.env` 或 `docker-compose.yml` 文件中的 `ports` 配置，例如：
-
-     ```yaml
-     ports:
-       - "8080:5000"
-     ```
-
-2. **启动服务**
-
-   ```bash
-   docker-compose up -d
-   ```
-
----
-
-## 在线演示
-
-[在线解析](https://wyapi.toubiec.cn/)
-
----
+- 每 15 分钟自动检测服务健康状态
+- 状态变化时通过邮件通知订阅者
+- 访问 `/health/monitor` 查看监控面板
 
 ## 注意事项
 
-- 必须使用黑胶会员账号的 Cookie 才能解析高音质资源。
-- Cookie 格式请严格按照 `cookie.txt` 示例填写。
+1. **Cookie 有效期**：网易云 Cookie 有时效性，失效后需重新获取
+2. **音质限制**：高音质（lossless/hires）需要黑胶 VIP 账号 Cookie
+3. **版权限制**：部分歌曲可能因版权原因无法获取播放链接
+4. **请求频率**：建议控制请求频率，避免触发网易云反爬机制
 
----
+## License
 
-## 致谢
-
-- [Ravizhan](https://github.com/ravizhan)
-
----
-
-## 反馈与交流
-
-- 在 Github [Issues](https://github.com/Suxiaoqinx/Netease_url/issues) 提交反馈
-- 或访问 [我的博客](https://www.toubiec.cn)
-
----
-
-欢迎 Star、Fork 和 PR！
-
-
-
+MIT

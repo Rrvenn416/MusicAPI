@@ -1,686 +1,1558 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="zh-CN">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>网易云音乐工具箱</title>
-    <link href="https://mirrors.sustech.edu.cn/cdnjs/ajax/libs/twitter-bootstrap/5.1.3/css/bootstrap.min.css" rel="stylesheet">
-    <link rel="stylesheet" href="https://mirrors.sustech.edu.cn/cdnjs/ajax/libs/aplayer/1.10.1/APlayer.min.css">
+    <title>MusicAPI</title>
     <style>
+        :root {
+            --c-bg: #fafafa;
+            --c-surface: #fff;
+            --c-border: #e8e8e8;
+            --c-text: #1a1a1a;
+            --c-text-secondary: #555;
+            --c-text-muted: #999;
+            --c-accent: #1a1a1a;
+            --c-accent-hover: #444;
+            --c-sidebar: #1a1a1a;
+            --c-sidebar-text: #ccc;
+            --c-sidebar-active: #fff;
+            --radius: 6px;
+            --transition: 0.15s ease;
+            --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            --sidebar-w: 220px;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
         body {
-            background-color: #f8f9fa;
-            color: #333;
+            font-family: var(--font);
+            background: var(--c-bg);
+            color: var(--c-text);
+            display: flex;
+            min-height: 100vh;
+            -webkit-font-smoothing: antialiased;
         }
-        .container {
-            max-width: 800px;
+
+        /* ===== SIDEBAR ===== */
+        .sidebar {
+            width: var(--sidebar-w);
+            background: var(--c-sidebar);
+            color: var(--c-sidebar-text);
+            position: fixed;
+            top: 0;
+            left: 0;
+            bottom: 0;
+            display: flex;
+            flex-direction: column;
+            z-index: 100;
+            overflow-y: auto;
         }
-        .form-group {
-            margin-bottom: 15px;
+
+        .sidebar-brand {
+            padding: 28px 24px 20px;
+            font-size: 20px;
+            font-weight: 700;
+            color: #fff;
+            letter-spacing: -0.3px;
         }
-        .btn-primary {
-            margin-top: 20px;
-            background-color: #007bff;
-            border-color: #007bff;
+
+        .sidebar-brand span {
+            font-size: 11px;
+            font-weight: 400;
+            color: #777;
+            display: block;
+            margin-top: 2px;
         }
-        .btn-primary:hover {
-            background-color: #0056b3;
-            border-color: #004085;
+
+        .sidebar-nav {
+            list-style: none;
+            padding: 0 12px;
+            flex: 1;
         }
-        .btn-success {
-            margin-top: 20px;
-            background-color: #28a745;
-            border-color: #28a745;
+
+        .sidebar-nav li {
+            margin-bottom: 2px;
         }
-        .btn-success:hover {
-            background-color: #218838;
-            border-color: #1e7e34;
+
+        .sidebar-nav a {
+            display: flex;
+            align-items: center;
+            padding: 10px 14px;
+            border-radius: 6px;
+            color: #aaa;
+            text-decoration: none;
+            font-size: 13px;
+            font-weight: 500;
+            transition: all var(--transition);
+            cursor: pointer;
         }
-        .btn-warning {
-            margin-top: 20px;
-            background-color: #ffc107;
-            border-color: #ffc107;
+
+        .sidebar-nav a .icon {
+            width: 20px;
+            margin-right: 10px;
+            font-size: 14px;
+            text-align: center;
+            flex-shrink: 0;
         }
-        .btn-warning:hover {
-            background-color: #e0a800;
-            border-color: #d39e00;
+
+        .sidebar-nav a:hover {
+            background: rgba(255,255,255,0.06);
+            color: #ddd;
         }
-        #song-info {
-            margin-top: 20px;
+
+        .sidebar-nav a.active {
+            background: rgba(255,255,255,0.12);
+            color: #fff;
         }
-        #song-info img {
-            max-width: 100%;
+
+        .sidebar-footer {
+            padding: 14px 24px;
+            font-size: 10px;
+            color: #555;
+            border-top: 1px solid rgba(255,255,255,0.06);
+        }
+
+        .user-status {
+            padding: 12px 16px;
+            border-top: 1px solid rgba(255,255,255,0.06);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .user-status .status-icon {
+            font-size: 14px;
+            width: 20px;
+            text-align: center;
+        }
+
+        .user-status .status-text {
+            flex: 1;
+            font-size: 11px;
+            color: #ccc;
+        }
+
+        .user-status .login-link {
+            font-size: 10px;
+            color: #6ab04c;
+            text-decoration: none;
+            padding: 3px 8px;
+            background: rgba(106, 176, 76, 0.15);
+            border-radius: 4px;
+            transition: all 0.2s ease;
+        }
+
+        .user-status .login-link:hover {
+            background: rgba(106, 176, 76, 0.25);
+            color: #7bc45a;
+        }
+
+        .user-status.logged-in .status-text {
+            color: #6ab04c;
+        }
+
+        .user-status.logged-in .logout-btn {
+            font-size: 10px;
+            color: #e74c3c;
+            text-decoration: none;
+            padding: 3px 8px;
+            background: rgba(231, 76, 60, 0.15);
+            border-radius: 4px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .user-status.logged-in .logout-btn:hover {
+            background: rgba(231, 76, 60, 0.25);
+            color: #e85a4a;
+        }
+        .sidebar-stats {
+            padding: 12px 24px 6px;
+            border-top: 1px solid rgba(255,255,255,0.06);
+        }
+        .sidebar-stats .stat-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 4px 0;
+        }
+        .sidebar-stats .stat-label {
+            font-size: 10px;
+            color: #666;
+        }
+        .sidebar-stats .stat-value {
+            font-size: 11px;
+            font-weight: 600;
+            color: #bbb;
+        }
+
+        /* ===== MAIN ===== */
+        .main {
+            margin-left: var(--sidebar-w);
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+        }
+
+        .main-content {
+            flex: 1;
+            padding: 32px 40px 0;
+            max-width: 960px;
+            width: 100%;
+        }
+
+        /* ===== ANNOUNCEMENT ===== */
+        .announcement {
+            background: linear-gradient(135deg, #1a1a1a 0%, #2a2a2a 100%);
+            border-radius: var(--radius);
+            padding: 16px 20px;
+            margin-bottom: 24px;
+            color: #fff;
+            display: flex;
+            gap: 12px;
+            align-items: flex-start;
+        }
+        .announcement-icon {
+            font-size: 18px;
+            flex-shrink: 0;
+        }
+        .announcement-content {
+            flex: 1;
+        }
+        .announcement-title {
+            font-size: 13px;
+            font-weight: 600;
+            margin-bottom: 4px;
+            opacity: 0.9;
+        }
+        .announcement-text {
+            font-size: 13px;
+            opacity: 0.8;
+            line-height: 1.5;
+            white-space: pre-wrap;
+        }
+        .announcement-date {
+            font-size: 11px;
+            opacity: 0.5;
+            margin-top: 8px;
+        }
+
+        .page-title {
+            font-size: 22px;
+            font-weight: 700;
+            margin-bottom: 4px;
+        }
+
+        .page-subtitle {
+            font-size: 12px;
+            color: var(--c-text-muted);
+            margin-bottom: 24px;
+        }
+
+        /* ===== FORM ===== */
+        .input-row {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 10px;
+            align-items: flex-end;
+        }
+
+        .input-row .field {
+            flex: 1;
+        }
+
+        .input-row .field.small {
+            flex: 0 0 130px;
+        }
+
+        .field-label {
+            display: block;
+            font-size: 11px;
+            font-weight: 600;
+            color: var(--c-text-muted);
+            margin-bottom: 4px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .field-input {
+            width: 100%;
+            padding: 9px 12px;
+            font-size: 14px;
+            font-family: var(--font);
+            border: 1px solid var(--c-border);
+            border-radius: var(--radius);
+            background: var(--c-surface);
+            color: var(--c-text);
+            outline: none;
+            transition: border-color var(--transition), box-shadow var(--transition);
+        }
+
+        .field-input:focus {
+            border-color: #999;
+            box-shadow: 0 0 0 2px rgba(0,0,0,0.04);
+        }
+
+        .custom-select {
+            position: relative;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+        .custom-select-trigger {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            width: 100%;
+            padding: 9px 12px 9px 14px;
+            font-size: 14px;
+            font-family: var(--font);
+            border: 1px solid var(--c-border);
+            border-radius: var(--radius);
+            background: var(--c-surface);
+            color: var(--c-text);
+            cursor: pointer;
+            transition: border-color var(--transition), box-shadow var(--transition), background-color var(--transition);
+            outline: none;
+        }
+        .custom-select-trigger:hover {
+            border-color: #aaa;
+            background-color: #fafafa;
+        }
+        .custom-select.open .custom-select-trigger {
+            border-color: #999;
+            box-shadow: 0 0 0 2px rgba(0,0,0,0.04);
+        }
+        .custom-select-arrow {
+            flex-shrink: 0;
+            margin-left: 8px;
+            transition: transform 0.25s ease;
+        }
+        .custom-select.open .custom-select-arrow {
+            transform: rotate(180deg);
+        }
+        .custom-select-dropdown {
+            display: none;
+            position: absolute;
+            top: calc(100% + 4px);
+            left: 0;
+            right: 0;
+            z-index: 200;
+            background: #fff;
+            border: 1px solid var(--c-border);
+            border-radius: var(--radius);
+            box-shadow: 0 4px 16px rgba(0,0,0,0.08);
+            overflow: hidden;
+            max-height: 240px;
+            overflow-y: auto;
+        }
+        .custom-select.open .custom-select-dropdown {
+            display: block;
+        }
+        .custom-select-option {
+            padding: 10px 14px;
+            font-size: 14px;
+            color: var(--c-text);
+            cursor: pointer;
+            transition: background-color 0.12s ease;
+        }
+        .custom-select-option:hover {
+            background: #f3f3f3;
+        }
+        .custom-select-option.selected {
+            background: #eee;
+            font-weight: 600;
+        }
+        .custom-select-dropdown::-webkit-scrollbar {
+            width: 3px;
+        }
+        .custom-select-dropdown::-webkit-scrollbar-thumb {
+            background: #ddd;
+            border-radius: 2px;
+        }
+
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 9px 20px;
+            font-size: 13px;
+            font-weight: 600;
+            font-family: var(--font);
+            border: 1px solid transparent;
+            border-radius: var(--radius);
+            cursor: pointer;
+            transition: all var(--transition);
+            letter-spacing: 0.2px;
+            white-space: nowrap;
+            height: 38px;
+        }
+
+        .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+        .btn-dark {
+            background: var(--c-accent);
+            color: #fff;
+        }
+        .btn-dark:hover { background: var(--c-accent-hover); }
+
+        .btn-outline {
+            background: #fff;
+            color: var(--c-text);
+            border-color: var(--c-border);
+        }
+        .btn-outline:hover { background: #f5f5f5; border-color: #ccc; }
+
+        .btn-sm {
+            padding: 4px 10px;
+            font-size: 11px;
+            height: auto;
+            border-radius: 4px;
+        }
+
+        .btn-xs {
+            padding: 3px 8px;
+            font-size: 10px;
+            height: auto;
+            border-radius: 3px;
+        }
+
+        .action-bar {
+            display: flex;
+            gap: 8px;
+            align-items: flex-end;
+        }
+
+        /* ===== RESULTS ===== */
+        .result-section {
+            margin-top: 28px;
+        }
+
+        .section-label {
+            font-size: 11px;
+            font-weight: 600;
+            color: var(--c-text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 10px;
+        }
+
+        /* song detail card */
+        .detail-card {
+            background: var(--c-surface);
+            border: 1px solid var(--c-border);
             border-radius: 8px;
+            overflow: hidden;
         }
-        .alert-info {
-            background-color: #d1ecf1;
-            color: #0c5460;
-            border-color: #bee5eb;
+
+        .detail-header {
+            display: flex;
+            padding: 28px;
+            gap: 24px;
+            border-bottom: 1px solid var(--c-border);
         }
-        /* 歌曲/歌单标题过长自动省略号 */
-        .song-title, .playlist-title {
-            display: inline-block;
-            max-width: 180px;
-            vertical-align: middle;
+
+        .detail-cover {
+            width: 140px;
+            height: 140px;
+            border-radius: 4px;
+            object-fit: cover;
+            flex-shrink: 0;
+        }
+
+        .detail-body { flex: 1; min-width: 0; }
+
+        .detail-body h2 {
+            font-size: 20px;
+            font-weight: 700;
+            margin-bottom: 10px;
+            letter-spacing: -0.2px;
+        }
+
+        .detail-meta {
+            display: grid;
+            grid-template-columns: auto 1fr;
+            gap: 4px 12px;
+            font-size: 13px;
+        }
+
+        .detail-meta .k {
+            color: var(--c-text-muted);
+            font-size: 12px;
+        }
+        .detail-meta .v { color: var(--c-text-secondary); }
+        .detail-meta .v a { color: var(--c-text-secondary); text-decoration: underline; }
+
+        .lyric-box {
+            position: relative;
+            max-height: 200px;
+            overflow-y: auto;
+            padding: 12px 28px;
+            font-size: 13px;
+            color: var(--c-text-muted);
+            line-height: 2;
+            border-bottom: 1px solid var(--c-border);
+        }
+
+        .lyric-box::-webkit-scrollbar { width: 3px; }
+        .lyric-box::-webkit-scrollbar-thumb { background: #ddd; border-radius: 2px; }
+
+        .lyric-line {
+            padding: 1px 0;
+            transition: color 0.3s ease, font-size 0.3s ease;
+        }
+
+        .lyric-line.active {
+            color: var(--c-text);
+            font-weight: 600;
+            font-size: 14px;
+        }
+
+        .player-wrap {
+            padding: 16px 20px;
+            background: #fafafa;
+            border-top: 1px solid var(--c-border);
+        }
+
+        /* Custom Player */
+        .cp {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+        }
+        .cp-cover {
+            width: 48px;
+            height: 48px;
+            border-radius: 4px;
+            object-fit: cover;
+            flex-shrink: 0;
+        }
+        .cp-info {
+            flex: 1;
+            min-width: 0;
+        }
+        .cp-title {
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--c-text);
             white-space: nowrap;
             overflow: hidden;
             text-overflow: ellipsis;
         }
-        /* 歌单列表按钮不换行 */
-        .list-group-item .select-song {
-            flex-shrink: 0;
-            margin-left: 10px;
+        .cp-artist {
+            font-size: 11px;
+            color: var(--c-text-muted);
+            margin-top: 1px;
         }
-        /* 歌词区域美化 */
-        .lyric-box {
-            max-height: 180px;
-            overflow-y: auto;
-            background: linear-gradient(90deg,#f7f7fa 60%,#f0f4fa 100%);
+        .cp-controls {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-shrink: 0;
+        }
+        .cp-btn {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            border: 1px solid var(--c-border);
+            background: #fff;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.15s ease;
+            flex-shrink: 0;
+        }
+        .cp-btn:hover {
+            background: #f0f0f0;
+            border-color: #ccc;
+        }
+        .cp-btn svg { width: 14px; height: 14px; }
+        .cp-time {
+            font-size: 11px;
+            color: var(--c-text-muted);
+            font-family: "SF Mono", "Cascadia Code", monospace;
+            white-space: nowrap;
+            flex-shrink: 0;
+            min-width: 72px;
+            text-align: right;
+        }
+        .cp-bar-wrap {
+            width: 100%;
+            margin-top: 12px;
+        }
+        .cp-bar {
+            position: relative;
+            width: 100%;
+            height: 4px;
+            background: #e5e5e5;
+            border-radius: 2px;
+            cursor: pointer;
+            overflow: hidden;
+        }
+        .cp-bar-fill {
+            position: absolute;
+            top: 0;
+            left: 0;
+            height: 100%;
+            background: var(--c-accent);
+            border-radius: 2px;
+            width: 0%;
+            transition: width 0.1s linear;
+            pointer-events: none;
+        }
+        .cp-bar:hover { height: 6px; }
+        .cp-bar:hover .cp-bar-fill { background: #333; }
+        .cp-volume {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            margin-top: 8px;
+        }
+        .cp-volume svg { width: 14px; height: 14px; color: var(--c-text-muted); flex-shrink: 0; }
+        .cp-volume-bar {
+            width: 80px;
+            height: 3px;
+            background: #e5e5e5;
+            border-radius: 2px;
+            cursor: pointer;
+            position: relative;
+        }
+        .cp-volume-fill {
+            position: absolute;
+            top: 0;
+            left: 0;
+            height: 100%;
+            background: var(--c-accent);
+            border-radius: 2px;
+            width: 70%;
+        }
+
+        /* playlist/album header */
+        .pl-header {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            padding: 20px;
+            background: var(--c-surface);
+            border: 1px solid var(--c-border);
             border-radius: 8px;
-            padding: 12px 16px;
-            font-size: 15px;
-            color: #222;
-            box-shadow: 0 1px 4px rgba(0,0,0,0.04);
-            line-height: 1.7;
-            margin-bottom: 0;
+            margin-bottom: 10px;
+        }
+
+        .pl-cover {
+            width: 64px;
+            height: 64px;
+            border-radius: 4px;
+            object-fit: cover;
+            flex-shrink: 0;
+        }
+
+        .pl-info h4 { font-size: 16px; font-weight: 600; margin-bottom: 2px; }
+        .pl-info .sub { font-size: 12px; color: var(--c-text-muted); }
+        .pl-info .desc {
+            font-size: 11px;
+            color: var(--c-text-muted);
+            margin-top: 2px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            max-width: 420px;
+        }
+
+        /* track list */
+        .track-row {
+            display: flex;
+            align-items: center;
+            padding: 10px 14px;
+            background: var(--c-surface);
+            border: 1px solid var(--c-border);
+            border-radius: 4px;
+            margin-bottom: 4px;
+            transition: background var(--transition);
+            gap: 12px;
+        }
+
+        .track-row:hover { background: #f5f5f5; }
+
+        .track-idx {
+            font-size: 11px;
+            color: var(--c-text-muted);
+            width: 20px;
+            text-align: right;
+            flex-shrink: 0;
+        }
+
+        .track-thumb {
+            width: 36px;
+            height: 36px;
+            border-radius: 3px;
+            object-fit: cover;
+            flex-shrink: 0;
+        }
+
+        .track-main {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .track-title {
+            font-size: 13px;
+            font-weight: 500;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            max-width: 360px;
+        }
+
+        .track-sub {
+            font-size: 11px;
+            color: var(--c-text-muted);
+            margin-top: 1px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            max-width: 360px;
+        }
+
+        .track-btns {
+            flex-shrink: 0;
+            display: flex;
+            gap: 5px;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 40px 20px;
+            color: var(--c-text-muted);
+            font-size: 13px;
+        }
+
+        /* modal */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.45);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+        }
+        .modal-overlay.active { display: flex; }
+        .modal-dialog {
+            background: #fff;
+            border-radius: 8px;
+            max-width: 500px;
+            width: 90%;
+            box-shadow: 0 12px 40px rgba(0,0,0,0.2);
+            overflow: hidden;
+        }
+        .modal-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 14px 18px;
+            border-bottom: 1px solid var(--c-border);
+            font-size: 14px;
+            font-weight: 600;
+        }
+        .modal-close {
+            background: none;
+            border: none;
+            font-size: 20px;
+            cursor: pointer;
+            color: #999;
+            padding: 0;
+            line-height: 1;
+        }
+        .modal-close:hover { color: #333; }
+        .modal-body { padding: 20px; }
+        .modal-body img {
+            max-width: 100%;
+            max-height: 60vh;
+            border-radius: 6px;
+            display: block;
+            margin: 0 auto;
+        }
+
+        .progress-wrap { margin-top: 8px; }
+        .progress-bar {
+            height: 3px;
+            background: #eee;
+            border-radius: 2px;
+            overflow: hidden;
+        }
+        .progress-bar-inner {
+            height: 100%;
+            width: 100%;
+            background: var(--c-accent);
+            animation: slide 1s linear infinite;
+        }
+        @keyframes slide {
+            0% { transform: translateX(-100%); }
+            100% { transform: translateX(100%); }
+        }
+
+        /* footer */
+        .page-footer {
+            text-align: center;
+            padding: 28px 40px 20px;
+            margin-top: auto;
+            font-size: 12px;
+            color: var(--c-text-muted);
+            line-height: 1.8;
+        }
+        .footer-row {
+            font-size: 12px;
+            color: var(--c-text-muted);
+        }
+        .footer-links {
+            margin-top: 8px;
+            font-size: 14px;
+            color: var(--c-text-secondary);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+        }
+        .footer-links span {
+            color: var(--c-text-muted);
+        }
+        .footer-links a {
+            font-size: 14px;
+            font-weight: 500;
+            color: var(--c-text-muted);
+            text-decoration: none;
+            transition: color 0.35s ease, letter-spacing 0.35s ease;
+            position: relative;
+        }
+        .footer-links a::after {
+            content: '';
+            position: absolute;
+            left: 0;
+            bottom: -2px;
+            width: 0;
+            height: 1px;
+            background: var(--c-text);
+            transition: width 0.35s ease;
+        }
+        .footer-links a:hover {
+            color: var(--c-text);
+            letter-spacing: 0.5px;
+        }
+        .footer-links a:hover::after {
+            width: 100%;
+        }
+        .link-sep { color: var(--c-border); font-size: 13px; }
+
+        .d-none { display: none !important; }
+
+        @media (max-width: 768px) {
+            .sidebar { width: 56px; }
+            .sidebar-brand { padding: 20px 12px 16px; font-size: 15px; }
+            .sidebar-brand span { display: none; }
+            .sidebar-nav a { padding: 10px; justify-content: center; }
+            .sidebar-nav a .icon { margin-right: 0; }
+            .sidebar-nav a .label { display: none; }
+            .sidebar-footer { display: none; }
+            .main { margin-left: 56px; }
+            .main-content { padding: 20px 16px 0; }
+            .detail-header { flex-direction: column; align-items: center; text-align: center; }
+            .detail-meta { grid-template-columns: 1fr; }
+            .input-row { flex-direction: column; }
+            .input-row .field.small { flex: 1; }
+            .track-title, .track-sub { max-width: 160px; }
+            .pl-info .desc { max-width: 160px; }
         }
     </style>
 </head>
 <body>
-    <div class="container mt-5">
-        <h1 class="text-center mb-4">网易云音乐工具箱</h1>
-        <div class="card shadow-sm">
-            <div class="card-body">
-                <form id="main-form">
-                    <div class="mb-3">
-                        <label class="form-label">功能选择</label>
-                        <select id="mode-select" class="form-select">
-                            <option value="search">歌曲搜索</option>
-                            <option value="parse">单曲解析</option>
-                            <option value="playlist">歌单解析</option>
-                            <option value="album">专辑解析</option>
-                            <option value="download">音乐下载</option>
-                        </select>
+
+    <aside class="sidebar">
+        <div class="sidebar-brand">
+            MusicAPI
+            <span>V26.5.30 1</span>
+        </div>
+        <ul class="sidebar-nav">
+            <li><a class="active" data-mode="search"><span class="icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg></span><span class="label">歌曲搜索</span></a></li>
+            <li><a data-mode="parse"><span class="icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg></span><span class="label">单曲解析</span></a></li>
+            <li><a data-mode="playlist"><span class="icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><line x1="3" y1="8" x2="3" y2="8.01"/><line x1="3" y1="12" x2="3" y2="12.01"/><line x1="3" y1="16" x2="3" y2="16.01"/></svg></span><span class="label">歌单解析</span></a></li>
+            <li><a data-mode="album"><span class="icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="3"/></svg></span><span class="label">专辑解析</span></a></li>
+            <li><a data-mode="download"><span class="icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg></span><span class="label">音乐下载</span></a></li>
+            <li><a href="/docs"><span class="icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg></span><span class="label">API 文档</span></a></li>
+            <li><a href="/health/monitor"><span class="icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg></span><span class="label">API 状态</span></a></li>
+            <li><a href="/user" target="_blank"><span class="icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10"/><circle cx="12" cy="12" r="3"/></svg></span><span class="label">开放平台</span></a></li>
+        </ul>
+        <div class="sidebar-stats">
+            <div class="stat-row">
+                <span class="stat-label">今日调用</span>
+                <span class="stat-value" id="sb-today">-</span>
+            </div>
+            <div class="stat-row">
+                <span class="stat-label">总调用</span>
+                <span class="stat-value" id="sb-total">-</span>
+            </div>
+        </div>
+        <div class="user-status" id="user-status">
+            <span class="status-icon">🔒</span>
+            <span class="status-text">未登录</span>
+            <a href="/user" target="_blank" class="login-link">登录</a>
+        </div>
+        <div class="sidebar-footer">普通用户，欢迎喵~</div>
+    </aside>
+
+    <div class="main">
+        <div class="main-content">
+
+            <!-- ANNOUNCEMENT -->
+            <div id="announcement-panel" class="d-none">
+                <div class="announcement">
+                    <div class="announcement-icon">📢</div>
+                    <div class="announcement-content">
+                        <div class="announcement-title" id="announcement-title"></div>
+                        <div class="announcement-text" id="announcement-text"></div>
+                        <div class="announcement-date" id="announcement-date"></div>
                     </div>
-                    <div id="search-area">
-                        <div class="mb-3">
-                            <label for="search_keywords" class="form-label">搜索关键词</label>
-                            <input type="text" id="search_keywords" class="form-control" placeholder="输入关键词进行搜索">
-                        </div>
-                        <div class="mb-3">
-                            <label for="search_limit" class="form-label">返回数量</label>
-                            <input type="number" id="search_limit" class="form-control" value="10" min="1" max="50">
-                        </div>
-                        <div class="text-center">
-                            <button type="button" id="search-btn" class="btn btn-success w-50">搜索</button>
-                        </div>
+                </div>
+            </div>
+
+            <!-- SEARCH -->
+            <div id="panel-search">
+                <div class="page-title">歌曲搜索</div>
+                <div class="page-subtitle">输入关键词搜索网易云曲库</div>
+                <div class="input-row">
+                    <div class="field">
+                        <label class="field-label">关键词</label>
+                        <input type="text" id="search_keywords" class="field-input" placeholder="歌曲名 / 歌手名">
                     </div>
-                    <div id="parse-area" style="display:none;">
-                        <div class="mb-3">
-                            <label for="song_ids" class="form-label">歌曲ID或URL</label>
-                            <input type="text" id="song_ids" class="form-control" placeholder="输入歌曲ID或URL">
-                        </div>
-                        <div class="mb-3">
-                            <label for="level" class="form-label">音质选择</label>
-                            <select id="level" class="form-select">
-                                <option value="standard">标准音质</option>
-                                <option value="exhigh">极高音质</option>
-                                <option value="lossless">无损音质</option>
-                                <option value="hires">Hires音质</option>
-                                <option value="sky">沉浸环绕声</option>
-                                <option value="jyeffect">高清环绕声</option>
-                                <option value="jymaster">超清母带</option>
-                            </select>
-                        </div>
-                        <div class="text-center">
-                            <button type="button" id="parse-btn" class="btn btn-primary w-50">解析</button>
-                        </div>
+                    <div class="field small">
+                        <label class="field-label">数量</label>
+                        <input type="number" id="search_limit" class="field-input" value="10" min="1" max="50">
                     </div>
-                    <div id="playlist-area" style="display:none;">
-                        <div class="mb-3">
-                            <label for="playlist_id" class="form-label">歌单ID或链接</label>
-                            <input type="text" id="playlist_id" class="form-control" placeholder="输入歌单ID或网易云歌单链接">
-                        </div>
-                        <div class="text-center">
-                            <button type="button" id="playlist-btn" class="btn btn-warning w-50">解析歌单</button>
-                        </div>
+                    <div class="action-bar">
+                        <button id="search-btn" class="btn btn-dark">搜索</button>
                     </div>
-                    <div id="album-area" style="display:none;">
-                        <div class="mb-3">
-                            <label for="album_id" class="form-label">专辑ID或链接</label>
-                            <input type="text" id="album_id" class="form-control" placeholder="输入专辑ID或网易云专辑链接">
-                        </div>
-                        <div class="text-center">
-                            <button type="button" id="album-btn" class="btn btn-info w-50">解析专辑</button>
-                        </div>
+                </div>
+                <div id="search-result" class="result-section d-none">
+                    <div class="section-label">搜索结果</div>
+                    <div id="search-list"></div>
+                </div>
+            </div>
+
+            <!-- PARSE -->
+            <div id="panel-parse" class="d-none">
+                <div class="page-title">单曲解析</div>
+                <div class="page-subtitle">获取歌曲详情、播放链接与歌词</div>
+                <div class="input-row">
+                    <div class="field">
+                        <label class="field-label">歌曲 ID / 链接</label>
+                        <input type="text" id="song_ids" class="field-input" placeholder="输入歌曲ID或网易云链接">
                     </div>
-                    <div id="download-area" style="display:none;">
-                        <div class="mb-3">
-                            <label for="download_id" class="form-label">音乐ID或URL</label>
-                            <input type="text" id="download_id" class="form-control" placeholder="输入音乐ID或网易云音乐链接">
-                        </div>
-                        <div class="mb-3">
-                            <label for="download_quality" class="form-label">下载音质</label>
-                            <select id="download_quality" class="form-select">
-                                <option value="standard">标准音质</option>
-                                <option value="exhigh">极高音质</option>
-                                <option value="lossless" selected>无损音质</option>
-                                <option value="hires">Hires音质</option>
-                                <option value="sky">沉浸环绕声</option>
-                                <option value="jyeffect">高清环绕声</option>
-                                <option value="jymaster">超清母带</option>
-                                <option value="dolby">杜比全景声</option>
-                            </select>
-                        </div>
-                        <div class="text-center">
-                            <button type="button" id="download-btn" class="btn btn-success w-50">下载音乐</button>
-                        </div>
-                        <div id="download-progress" class="mt-3 d-none">
-                            <div class="progress">
-                                <div class="progress-bar progress-bar-striped progress-bar-animated" role="progressbar" style="width: 100%"></div>
+                    <div class="field small">
+                        <label class="field-label">音质</label>
+                        <div class="custom-select" id="level-select" data-value="lossless">
+                            <div class="custom-select-trigger">
+                                <span class="custom-select-text">无损</span>
+                                <svg class="custom-select-arrow" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#888" stroke-width="2.5" stroke-linecap="round"><polyline points="6 9 12 15 18 9"/></svg>
                             </div>
-                            <div class="text-center mt-2">
-                                <small class="text-muted">正在下载并写入元信息...</small>
+                            <div class="custom-select-dropdown">
+                                <div class="custom-select-option" data-value="standard">标准</div>
+                                <div class="custom-select-option" data-value="exhigh">极高</div>
+                                <div class="custom-select-option selected" data-value="lossless">无损</div>
+                                <div class="custom-select-option" data-value="hires">Hi-Res</div>
+                                <div class="custom-select-option" data-value="sky">环绕声</div>
+                                <div class="custom-select-option" data-value="jyeffect">高清环绕</div>
+                                <div class="custom-select-option" data-value="jymaster">母带</div>
                             </div>
                         </div>
                     </div>
-                </form>
-            </div>
-        </div>
-        <!-- 搜索结果列表 -->
-        <div id="search-result" class="mt-4 d-none">
-            <h5>搜索结果：</h5>
-            <ul class="list-group" id="search-list"></ul>
-        </div>
-        <!-- 结果展示区域 -->
-        <div id="song-info" class="alert alert-info d-none mt-4 p-0 border-0" style="box-shadow:0 2px 8px rgba(0,0,0,0.07);">
-            <div class="row g-0 align-items-stretch">
-                <div class="col-md-8 p-3 d-flex flex-column justify-content-between">
-                    <h4 class="mb-2" id="song_name" style="font-weight:700;"></h4>
-                    <div class="mb-2"><span class="badge bg-primary me-2">歌手</span><span id="artist_names"></span></div>
-                    <div class="mb-2"><span class="badge bg-secondary me-2">专辑</span><span id="song_alname"></span></div>
-                    <div class="mb-2"><span class="badge bg-success me-2">音质</span><span id="song_level"></span></div>
-                    <div class="mb-2"><span class="badge bg-warning text-dark me-2">大小</span><span id="song_size"></span></div>
-                    <div class="mb-2">
-                        <button id="show-big-pic" type="button" class="btn btn-outline-info btn-sm me-2" style="vertical-align:middle;">显示大图</button>
+                    <div class="action-bar">
+                        <button id="parse-btn" class="btn btn-dark">解析</button>
                     </div>
-                    <div class="mb-2"><span class="badge bg-info text-dark me-2">链接</span><a id="song_url" href="" target="_blank">点击下载</a></div>
-                    <div class="mb-2"><span class="badge bg-dark me-2">歌词</span></div>
-                    <div class="lyric-box" id="lyric"></div>
                 </div>
-            </div>
-            <div class="row g-0">
-                <div class="col-12 p-3 pt-0">
-                    <div id="aplayer"></div>
-                </div>
-            </div>
-        </div>
-        <!-- 歌单解析结果 -->
-        <div id="playlist-result" class="mt-4 d-none">
-            <div class="card">
-                <div class="card-body">
-                    <div class="d-flex align-items-center mb-3">
-                        <img id="playlist-cover" src="" alt="cover" style="width:60px;height:60px;object-fit:cover;border-radius:8px;margin-right:15px;">
-                        <div>
-                            <h5 id="playlist-name" class="mb-1"></h5>
-                            <div class="text-muted" id="playlist-creator"></div>
+                <div id="song-info" class="result-section d-none">
+                    <div class="detail-card">
+                        <div class="detail-header">
+                            <img id="song_cover" class="detail-cover" src="" alt="cover">
+                            <div class="detail-body">
+                                <h2 id="song_name"></h2>
+                                <div class="detail-meta">
+                                    <span class="k">歌手</span><span class="v" id="artist_names"></span>
+                                    <span class="k">专辑</span><span class="v" id="song_alname"></span>
+                                    <span class="k">音质</span><span class="v" id="song_level"></span>
+                                    <span class="k">大小</span><span class="v" id="song_size"></span>
+                                    <span class="k">下载</span><span class="v"><a id="song_url" href="" target="_blank">直接下载</a></span>
+                                </div>
+                                <div style="margin-top:10px;">
+                                    <button id="show-big-pic" class="btn btn-outline btn-xs">查看封面大图</button>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="lyric-box" id="lyric"></div>
+                        <div class="player-wrap">
+                            <div class="cp">
+                                <img class="cp-cover" id="cp-cover" src="" alt="">
+                                <div class="cp-info">
+                                    <div class="cp-title" id="cp-title">-</div>
+                                    <div class="cp-artist" id="cp-artist">-</div>
+                                </div>
+                                <div class="cp-controls">
+                                    <span class="cp-time" id="cp-curr">00:00</span>
+                                    <button class="cp-btn" id="cp-play">
+                                        <svg id="cp-play-icon" width="14" height="14" viewBox="0 0 24 24" fill="var(--c-text)"><polygon points="5,3 19,12 5,21"/></svg>
+                                        <svg id="cp-pause-icon" style="display:none" width="14" height="14" viewBox="0 0 24 24" fill="var(--c-text)"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>
+                                    </button>
+                                    <span class="cp-time" id="cp-dur">00:00</span>
+                                </div>
+                            </div>
+                            <div class="cp-bar-wrap">
+                                <div class="cp-bar" id="cp-bar">
+                                    <div class="cp-bar-fill" id="cp-bar-fill"></div>
+                                </div>
+                            </div>
+                            <div class="cp-volume">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#999" stroke-width="2" stroke-linecap="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
+                                <div class="cp-volume-bar" id="cp-vol-bar">
+                                    <div class="cp-volume-fill" id="cp-vol-fill"></div>
+                                </div>
+                            </div>
                         </div>
                     </div>
-                    <div id="playlist-desc" class="mb-2 text-secondary small"></div>
-                    <div>共 <span id="playlist-count"></span> 首歌</div>
                 </div>
             </div>
-            <ul class="list-group mt-3" id="playlist-tracks"></ul>
-        </div>
-        <!-- 专辑解析结果 -->
-        <div id="album-result" class="mt-4 d-none">
-            <div class="card">
-                <div class="card-body">
-                    <div class="d-flex align-items-center mb-3">
-                        <img id="album-cover" src="" alt="cover" style="width:60px;height:60px;object-fit:cover;border-radius:8px;margin-right:15px;">
-                        <div>
-                            <h5 id="album-name" class="mb-1"></h5>
-                            <div class="text-muted" id="album-artist"></div>
+
+            <!-- PLAYLIST -->
+            <div id="panel-playlist" class="d-none">
+                <div class="page-title">歌单解析</div>
+                <div class="page-subtitle">批量获取歌单中所有歌曲信息</div>
+                <div class="input-row">
+                    <div class="field">
+                        <label class="field-label">歌单 ID / 链接</label>
+                        <input type="text" id="playlist_id" class="field-input" placeholder="输入歌单ID或网易云歌单链接">
+                    </div>
+                    <div class="action-bar">
+                        <button id="playlist-btn" class="btn btn-dark">解析歌单</button>
+                    </div>
+                </div>
+                <div id="playlist-result" class="result-section d-none">
+                    <div class="pl-header">
+                        <img id="playlist-cover" class="pl-cover" src="" alt="cover">
+                        <div class="pl-info">
+                            <h4 id="playlist-name"></h4>
+                            <div class="sub" id="playlist-creator"></div>
+                            <div class="desc" id="playlist-desc"></div>
+                            <div class="sub" style="margin-top:3px;">共 <span id="playlist-count"></span> 首</div>
                         </div>
                     </div>
-                    <div id="album-desc" class="mb-2 text-secondary small"></div>
-                    <div>共 <span id="album-count"></span> 首歌</div>
+                    <div id="playlist-tracks"></div>
                 </div>
             </div>
-            <ul class="list-group mt-3" id="album-tracks"></ul>
+
+            <!-- ALBUM -->
+            <div id="panel-album" class="d-none">
+                <div class="page-title">专辑解析</div>
+                <div class="page-subtitle">批量获取专辑中所有歌曲信息</div>
+                <div class="input-row">
+                    <div class="field">
+                        <label class="field-label">专辑 ID / 链接</label>
+                        <input type="text" id="album_id" class="field-input" placeholder="输入专辑ID或网易云专辑链接">
+                    </div>
+                    <div class="action-bar">
+                        <button id="album-btn" class="btn btn-dark">解析专辑</button>
+                    </div>
+                </div>
+                <div id="album-result" class="result-section d-none">
+                    <div class="pl-header">
+                        <img id="album-cover" class="pl-cover" src="" alt="cover">
+                        <div class="pl-info">
+                            <h4 id="album-name"></h4>
+                            <div class="sub" id="album-artist"></div>
+                            <div class="desc" id="album-desc"></div>
+                            <div class="sub" style="margin-top:3px;">共 <span id="album-count"></span> 首</div>
+                        </div>
+                    </div>
+                    <div id="album-tracks"></div>
+                </div>
+            </div>
+
+            <!-- DOWNLOAD -->
+            <div id="panel-download" class="d-none">
+                <div class="page-title">音乐下载</div>
+                <div class="page-subtitle">直接下载音频文件</div>
+                <div class="input-row">
+                    <div class="field">
+                        <label class="field-label">音乐 ID / 链接</label>
+                        <input type="text" id="download_id" class="field-input" placeholder="输入音乐ID或网易云链接">
+                    </div>
+                    <div class="field small">
+                        <label class="field-label">音质</label>
+                        <div class="custom-select" id="download-quality-select" data-value="lossless">
+                            <div class="custom-select-trigger">
+                                <span class="custom-select-text">无损</span>
+                                <svg class="custom-select-arrow" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#888" stroke-width="2.5" stroke-linecap="round"><polyline points="6 9 12 15 18 9"/></svg>
+                            </div>
+                            <div class="custom-select-dropdown">
+                                <div class="custom-select-option" data-value="standard">标准</div>
+                                <div class="custom-select-option" data-value="exhigh">极高</div>
+                                <div class="custom-select-option selected" data-value="lossless">无损</div>
+                                <div class="custom-select-option" data-value="hires">Hi-Res</div>
+                                <div class="custom-select-option" data-value="sky">环绕声</div>
+                                <div class="custom-select-option" data-value="jyeffect">高清环绕</div>
+                                <div class="custom-select-option" data-value="jymaster">母带</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="action-bar">
+                        <button id="download-btn" class="btn btn-dark">下载</button>
+                    </div>
+                </div>
+                <div id="download-progress" class="progress-wrap d-none">
+                    <div class="progress-bar"><div class="progress-bar-inner"></div></div>
+                    <div style="font-size:11px;color:#999;text-align:center;margin-top:6px;">下载中...</div>
+                </div>
+            </div>
+
+        </div>
+
+        <footer class="page-footer">
+            <div class="footer-row">&copy; 2026 MusicAPI &middot; All rights reserved &middot; Designed by Rrvenn. &nbsp; 辽 ICP 备 2025067306 号</div>
+            <div class="footer-links">
+                友链：
+                <a href="https://blog.rrvenn.cn" target="_blank">Rrvenn blog</a>
+                <span class="link-sep">|</span>
+                <a href="https://xm.rrvenn.cn" target="_blank">XM</a>
+            </div>
+        </footer>
+    </div>
+
+    <div class="modal-overlay" id="bigPicModal">
+        <div class="modal-dialog">
+            <div class="modal-header">
+                封面预览
+                <button class="modal-close" id="modal-close">&times;</button>
+            </div>
+            <div class="modal-body">
+                <img id="big-pic-img" src="" alt="封面大图">
+            </div>
         </div>
     </div>
-    <!-- Modal for big picture -->
-    <div class="modal fade" id="bigPicModal" tabindex="-1" aria-labelledby="bigPicModalLabel" aria-hidden="true">
-        <div class="modal-dialog modal-dialog-centered">
-            <div class="modal-content">
-                <div class="modal-header">
-                    <h5 class="modal-title" id="bigPicModalLabel">大图预览</h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-                </div>
-                <div class="modal-body text-center">
-                    <img id="big-pic-img" src="" alt="大图" style="max-width:100%;max-height:60vh;border-radius:10px;box-shadow:0 2px 12px rgba(0,0,0,0.12);">
-                </div>
-            </div>
-        </div>
-    </div>
-    <footer class="footer mt-5 py-3 bg-light border-top">
-        <div class="container text-center text-muted small">
-            <span>网易云音乐工具箱 &copy; 2025 | Powered by Suxiaoqingx &amp; Bootstrap | <a href="https://github.com/Suxiaoqinx/Netease_url" target="_blank">GitHub</a></span>
-        </div>
-    </footer>
+
     <script src="https://mirrors.sustech.edu.cn/cdnjs/ajax/libs/jquery/3.7.1/jquery.min.js"></script>
-    <script src="https://mirrors.sustech.edu.cn/cdnjs/ajax/libs/aplayer/1.10.1/APlayer.min.js"></script>
-    <script src="https://mirrors.sustech.edu.cn/cdnjs/ajax/libs/twitter-bootstrap/5.1.3/js/bootstrap.bundle.min.js"></script>
     <script>
-        $(document).ready(function() {
+        $(function () {
+            var cpAudio = null;
+            var lyricData = [];
+
+            function destroyPlayer() {
+                if (cpAudio) {
+                    try {
+                        cpAudio.pause();
+                        cpAudio.removeAttribute('src');
+                        cpAudio.load();
+                    } catch(e) {}
+                    cpAudio = null;
+                }
+                $('#cp-play-icon').show(); $('#cp-pause-icon').hide();
+                $('#cp-bar-fill').css('width', '0%');
+                $('#cp-curr').text('00:00'); $('#cp-dur').text('00:00');
+                $('#cp-cover').attr('src', '');
+                $('#cp-title').text('-'); $('#cp-artist').text('-');
+                lyricData = [];
+                $('#lyric').empty();
+            }
+
+            function fmtTime(sec) {
+                if (isNaN(sec) || sec < 0) return '00:00';
+                var m = Math.floor(sec / 60), s = Math.floor(sec % 60);
+                return String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0');
+            }
+
+            function initCustomPlayer(url, name, artist, cover) {
+                if (cpAudio) {
+                    try { cpAudio.pause(); cpAudio.removeAttribute('src'); cpAudio.load(); } catch(e) {}
+                    cpAudio = null;
+                }
+                $('#cp-play-icon').show(); $('#cp-pause-icon').hide();
+                $('#cp-bar-fill').css('width', '0%');
+                $('#cp-curr').text('00:00'); $('#cp-dur').text('00:00');
+                if (!url) return;
+                cpAudio = new Audio();
+                cpAudio.src = url;
+                cpAudio.volume = 0.7;
+                $('#cp-cover').attr('src', cover);
+                $('#cp-title').text(name);
+                $('#cp-artist').text(artist);
+
+                function syncLyric(audioEl) {
+                    if (!lyricData.length) return;
+                    var curMs = (audioEl ? audioEl.currentTime : 0) * 1000;
+                    if (!isFinite(curMs)) return;
+                    var activeIdx = -1;
+                    for (var li = lyricData.length - 1; li >= 0; li--) {
+                        if (lyricData[li][0] <= curMs) { activeIdx = li; break; }
+                    }
+                    var $lines = $('#lyric .lyric-line');
+                    $lines.removeClass('active');
+                    if (activeIdx >= 0 && activeIdx < $lines.length) {
+                        var $line = $lines.eq(activeIdx);
+                        $line.addClass('active');
+                        var box = document.getElementById('lyric');
+                        if (box && $line.length) {
+                            var scrollTo = $line[0].offsetTop - box.clientHeight / 2 + $line[0].offsetHeight / 2;
+                            box.scrollTop = Math.max(0, scrollTo);
+                        }
+                    }
+                }
+
+                cpAudio.addEventListener('loadedmetadata', function(e) {
+                    var a = e.target;
+                    if (!a || !isFinite(a.duration)) return;
+                    $('#cp-dur').text(fmtTime(a.duration));
+                    syncLyric(a);
+                });
+                cpAudio.addEventListener('timeupdate', function(e) {
+                    var a = e.target;
+                    if (!a || !isFinite(a.duration)) return;
+                    var pct = (a.currentTime / a.duration) * 100;
+                    $('#cp-bar-fill').css('width', pct + '%');
+                    $('#cp-curr').text(fmtTime(a.currentTime));
+                    syncLyric(a);
+                });
+                cpAudio.addEventListener('ended', function() {
+                    destroyPlayer();
+                });
+                cpAudio.addEventListener('error', function() {
+                    destroyPlayer();
+                });
+                cpAudio.addEventListener('play', function() {
+                    $('#cp-play-icon').hide(); $('#cp-pause-icon').show();
+                });
+                cpAudio.addEventListener('pause', function() {
+                    $('#cp-play-icon').show(); $('#cp-pause-icon').hide();
+                });
+            }
+
+            $('#cp-play').on('click', function() {
+                if (!cpAudio) return;
+                if (cpAudio.paused) cpAudio.play(); else cpAudio.pause();
+            });
+
+            $('#cp-bar').on('click', function(e) {
+                if (!cpAudio || !cpAudio.duration) return;
+                var rect = this.getBoundingClientRect();
+                var pct = (e.clientX - rect.left) / rect.width;
+                cpAudio.currentTime = pct * cpAudio.duration;
+            });
+
+            $('#cp-vol-bar').on('click', function(e) {
+                if (!cpAudio) return;
+                var pct = (e.clientX - this.getBoundingClientRect().left) / this.offsetWidth;
+                pct = Math.max(0, Math.min(1, pct));
+                cpAudio.volume = pct;
+                $('#cp-vol-fill').css('width', (pct * 100) + '%');
+            });
+
             function lrctrim(lyrics) {
-                const lines = lyrics.split('\n');
-                const data = [];
-
-                lines.forEach((line, index) => {
-                    const matches = line.match(/\[(\d{2}):(\d{2}[\.:]?\d*)]/);
-                    if (matches) {
-                        const minutes = parseInt(matches[1], 10);
-                        const seconds = parseFloat(matches[2].replace('.', ':')) || 0;
-                        const timestamp = minutes * 60000 + seconds * 1000;
-
-                        let text = line.replace(/\[\d{2}:\d{2}[\.:]?\d*\]/g, '').trim();
-                        text = text.replace(/\s\s+/g, ' '); // Replace multiple spaces with a single space
-
-                        data.push([timestamp, index, text]);
+                var lines = (lyrics || '').split('\n'), data = [];
+                lines.forEach(function (line, index) {
+                    var m = line.match(/\[(\d{2}):(\d{2})[\.:]?(\d*)]/);
+                    if (m) {
+                        var t = parseInt(m[1]) * 60000 + parseInt(m[2]) * 1000 + (parseInt(m[3] || '0') || 0);
+                        var text = line.replace(/\[\d{2}:\d{2}[\.:]?\d*\]/g, '').trim().replace(/\s\s+/g, ' ');
+                        if (text) data.push([t, index, text]);
                     }
                 });
-
-                data.sort((a, b) => a[0] - b[0]);
-
+                data.sort(function (a, b) { return a[0] - b[0]; });
                 return data;
             }
 
-            function lrctran(lyric, tlyric) {
-                lyric = lrctrim(lyric);
-                tlyric = lrctrim(tlyric);
-
-                let len1 = lyric.length;
-                let len2 = tlyric.length;
-                let result = "";
-
-                for (let i = 0, j = 0; i < len1 && j < len2; i++) {
-                    while (lyric[i][0] > tlyric[j][0] && j + 1 < len2) {
-                        j++;
-                    }
-
-                    if (lyric[i][0] === tlyric[j][0]) {
-                        tlyric[j][2] = tlyric[j][2].replace('/', '');
-                        if (tlyric[j][2]) {
-                            lyric[i][2] += ` (翻译：${tlyric[j][2]})`;
-                        }
-                        j++;
-                    }
-                }
-
-                for (let i = 0; i < len1; i++) {
-                    let t = lyric[i][0];
-                    result += `[${String(Math.floor(t / 60000)).padStart(2, '0')}:${String(Math.floor((t % 60000) / 1000)).padStart(2, '0')}.${String(t % 1000).padStart(3, '0')}]${lyric[i][2]}\n`;
-                }
-
-                return result;
+            function renderTrack(song, idx) {
+                var num = idx !== undefined ? '<span class="track-idx">' + (idx + 1) + '</span>' : '';
+                return '<div class="track-row">' +
+                    '<img src="' + song.picUrl + '" class="track-thumb" alt="">' +
+                    (idx !== undefined ? num : '') +
+                    '<div class="track-main"><div class="track-title">' + song.name + '</div>' +
+                    '<div class="track-sub">' + song.artists + ' · ' + song.album + '</div></div>' +
+                    '<div class="track-btns">' +
+                    '<button class="btn btn-outline btn-xs select-song" data-id="' + song.id + '">解析</button>' +
+                    '<button class="btn btn-dark btn-xs download-song" data-id="' + song.id + '">下载</button>' +
+                    '</div></div>';
             }
 
-            function extractLinks(text) {
-                var regex = /https?:\/\/\S+/g;
-                var matches = text.match(regex);
-                if (matches) {
-                    return matches[0];
-                } else {
-                    return '';
-                }
-            }
-    
-            function checkValidLink(link) {
-                if (link.indexOf("http") === -1 || 
-                    (link.indexOf("music.163.com") === -1 && link.indexOf("163cn.tv") === -1)) {
-                    return false;
-                }
-                return true;
-            }
-    
-            function extractAndCheckId(text) {
-                var link = extractLinks(text);
-                if (checkValidLink(link)) {
-                    return link;
-                } else {
-                    var idRegex = /\b\d+\b/g;
-                    var ids = text.match(idRegex);
-                    if (ids && ids.length > 0) {
-                        return ids[0];
-                    }
-                    return '';
-                }
+            function switchPanel(mode) {
+                $('#panel-search, #panel-parse, #panel-playlist, #panel-album, #panel-download').addClass('d-none');
+                $('#panel-' + mode).removeClass('d-none');
+                $('.sidebar-nav a').removeClass('active');
+                $('.sidebar-nav a[data-mode="' + mode + '"]').addClass('active');
+                destroyPlayer();
             }
 
-            // 切换功能区
-            $('#mode-select').on('change', function() {
-                if ($(this).val() === 'search') {
-                    $('#search-area').show();
-                    $('#parse-area').hide();
-                    $('#playlist-area').hide();
-                    $('#album-area').hide();
-                    $('#download-area').hide();
-                    $('#song-info').addClass('d-none');
-                    $('#playlist-result').addClass('d-none');
-                    $('#album-result').addClass('d-none');
-                } else if ($(this).val() === 'parse') {
-                    $('#search-area').hide();
-                    $('#parse-area').show();
-                    $('#playlist-area').hide();
-                    $('#album-area').hide();
-                    $('#download-area').hide();
-                    $('#search-result').addClass('d-none');
-                    $('#playlist-result').addClass('d-none');
-                    $('#album-result').addClass('d-none');
-                } else if ($(this).val() === 'playlist') {
-                    $('#search-area').hide();
-                    $('#parse-area').hide();
-                    $('#playlist-area').show();
-                    $('#album-area').hide();
-                    $('#download-area').hide();
-                    $('#search-result').addClass('d-none');
-                    $('#song-info').addClass('d-none');
-                    $('#album-result').addClass('d-none');
-                } else if ($(this).val() === 'album') {
-                    $('#search-area').hide();
-                    $('#parse-area').hide();
-                    $('#playlist-area').hide();
-                    $('#album-area').show();
-                    $('#download-area').hide();
-                    $('#search-result').addClass('d-none');
-                    $('#song-info').addClass('d-none');
-                    $('#playlist-result').addClass('d-none');
-                    $('#album-result').addClass('d-none');
-                } else if ($(this).val() === 'download') {
-                    $('#search-area').hide();
-                    $('#parse-area').hide();
-                    $('#playlist-area').hide();
-                    $('#album-area').hide();
-                    $('#download-area').show();
-                    $('#search-result').addClass('d-none');
-                    $('#song-info').addClass('d-none');
-                    $('#playlist-result').addClass('d-none');
-                    $('#album-result').addClass('d-none');
-                } else {
-                    $('#album-area').hide();
-                    $('#download-area').hide();
-                    $('#album-result').addClass('d-none');
-                }
+            $('.sidebar-nav a').on('click', function () {
+                switchPanel($(this).data('mode'));
             });
 
-            // 搜索功能
-            $('#search-btn').on('click', function() {
-                const keywords = $('#search_keywords').val();
-                const limit = $('#search_limit').val();
-                if (!keywords) {
-                    alert('请输入搜索关键词');
-                    return;
-                }
+            $('#search-btn').on('click', function () {
+                var kw = $('#search_keywords').val().trim(), limit = $('#search_limit').val();
+                if (!kw) { alert('请输入搜索关键词'); return; }
                 $.ajax({
-                    url: '/Search',
-                    method: 'POST',
-                    data: { keyword: keywords, limit: limit },
-                    dataType: 'json',
-                    success: function(data) {
-                        if (data.status === 200) {
-                            $('#search-list').empty();
-                            data.data.forEach(function(song) {
-                                const item = `<li class="list-group-item d-flex justify-content-between align-items-center">
-                                    <div>
-                                        <img src="${song.picUrl}" alt="cover" style="width:40px;height:40px;object-fit:cover;border-radius:4px;margin-right:10px;">
-                                        <strong class='song-title'>${song.name}</strong> - <span>${song.artists}</span> <span class="text-muted">[${song.album}]</span>
-                                    </div>
-                                    <div>
-                                        <button class="btn btn-sm btn-outline-primary select-song me-2" data-id="${song.id}" data-name="${song.name}">解析</button>
-                                        <button class="btn btn-sm btn-success download-song" data-id="${song.id}" data-name="${song.name}">下载</button>
-                                    </div>
-                                </li>`;
-                                $('#search-list').append(item);
-                            });
-                            $('#search-result').removeClass('d-none');
+                    url: '/Search', method: 'POST', data: { keyword: kw, limit: limit }, dataType: 'json',
+                    success: function (data) {
+                        $('#search-list').empty();
+                        if (data.status === 200 && data.data && data.data.length) {
+                            data.data.forEach(function (s) { $('#search-list').append(renderTrack(s)); });
                         } else {
-                            $('#search-list').html('<li class="list-group-item">未找到相关歌曲</li>');
-                            $('#search-result').removeClass('d-none');
+                            $('#search-list').html('<div class="empty-state">未找到相关歌曲</div>');
                         }
+                        $('#search-result').removeClass('d-none');
                     },
-                    error: function() {
-                        $('#search-list').html('<li class="list-group-item">搜索失败，请重试</li>');
+                    error: function () {
+                        $('#search-list').html('<div class="empty-state">搜索失败，请重试</div>');
                         $('#search-result').removeClass('d-none');
                     }
                 });
             });
 
-            // 搜索结果点击解析
-            $(document).on('click', '.select-song', function() {
-                const songId = $(this).data('id');
-                $('#song_ids').val(songId);
-                $('#mode-select').val('parse').trigger('change');
-                $('html,body').animate({scrollTop: $('#main-form').offset().top}, 300);
+            $(document).on('click', '.select-song', function () {
+                $('#song_ids').val($(this).data('id'));
+                switchPanel('parse');
+                $('html,body').scrollTop(0);
             });
 
-            // 单曲解析
-            $('#parse-btn').on('click', function() {
-                const songIds = $('#song_ids').val();
-                const level = $('#level').val();
-                if (!songIds) {
-                    alert('请输入歌曲ID或URL');
-                    return;
-                }
-                $.post('/Song_V1', { url: songIds, level: level, type:'json' }, function(data) {
+            $('#parse-btn').on('click', function () {
+                var id = $('#song_ids').val().trim(), level = $('#level-select').attr('data-value');
+                if (!id) { alert('请输入歌曲ID或链接'); return; }
+                destroyPlayer();
+                $.post('/Song_V1', { url: id, level: level || 'lossless', type: 'json' }, function (data) {
                     if (data.status === 200) {
                         $('#song_name').text(data.data.name);
                         $('#artist_names').text(data.data.ar_name);
                         $('#song_alname').text(data.data.al_name);
                         $('#song_level').text(data.data.level);
                         $('#song_size').text(data.data.size);
-                        let processedLyrics = data.data.lyric;
+                        $('#song_cover').attr('src', data.data.pic);
+                        var rawLrc = data.data.lyric || '';
+                        var lyricHtml = '';
                         if (data.data.tlyric) {
-                            processedLyrics = lrctran(data.data.lyric, data.data.tlyric);
+                            lyricData = lrctrim(data.data.lyric || '');
+                            var tlyricData = lrctrim(data.data.tlyric || '');
+                            for (var ti = 0, tj = 0; ti < lyricData.length && tj < tlyricData.length; ti++) {
+                                while (lyricData[ti][0] > tlyricData[tj][0] && tj + 1 < tlyricData.length) tj++;
+                                if (lyricData[ti][0] === tlyricData[tj][0]) {
+                                    var ttxt = tlyricData[tj][2].replace('/', '');
+                                    if (ttxt) lyricData[ti][2] += '（' + ttxt + '）';
+                                    tj++;
+                                }
+                            }
+                        } else {
+                            lyricData = lrctrim(rawLrc);
                         }
-                        $('#lyric').html(processedLyrics.replace(/\n/g, '<br>'));
-                        $('#song_url').attr('href', data.data.url).text('点击下载');
+                        if (lyricData.length) {
+                            lyricData.forEach(function(l) {
+                                var txt = l[2] || '';
+                                lyricHtml += '<p class="lyric-line" data-ms="' + l[0] + '">' + (txt || '&nbsp;') + '</p>';
+                            });
+                        } else if (rawLrc) {
+                            var lines = rawLrc.split('\n');
+                            lyricHtml = '<p class="lyric-line" style="text-align:center;color:var(--c-text-muted);">（纯文本歌词）</p>';
+                            for (var i = 0; i < lines.length; i++) {
+                                var t = lines[i].replace(/\[\d{2}:\d{2}[\.:]?\d*\]/g, '').trim();
+                                if (t) lyricHtml += '<p class="lyric-line">' + t + '</p>';
+                            }
+                        } else {
+                            lyricHtml = '<p class="lyric-line" style="text-align:center;padding:20px 0;">暂无歌词</p>';
+                        }
+                        $('#song_url').attr('href', data.data.url || '#');
                         $('#song-info').removeClass('d-none');
                         $('#show-big-pic').data('pic', data.data.pic);
-                        new APlayer({
-                            container: document.getElementById('aplayer'),
-                            lrcType: 1,
-                            audio: [{
-                                name: data.data.name,
-                                artist: data.data.ar_name,
-                                url: data.data.url,
-                                cover: data.data.pic,
-                                lrc: processedLyrics
-                            }]
-                        });
-                    } else {
-                        alert(data.data.msg);
-                    }
+                        if (data.data.url) {
+                            var streamUrl = '/stream?id=' + id + '&level=' + (level || 'lossless');
+                            initCustomPlayer(streamUrl, data.data.name, data.data.ar_name, data.data.pic);
+                        }
+                        $('#lyric').html(lyricHtml);
+                    } else { alert(data.message || '解析失败'); }
                 }, 'json');
             });
 
-            // 显示大图按钮事件
-            $(document).on('click', '#show-big-pic', function() {
-                var picUrl = $(this).data('pic');
-                $('#big-pic-img').attr('src', picUrl);
-                var modal = new bootstrap.Modal(document.getElementById('bigPicModal'));
-                modal.show();
-            });
-
-            // 歌单解析
-            $('#playlist-btn').on('click', function() {
-                let pid = $('#playlist_id').val().trim();
-                if (!pid) {
-                    alert('请输入歌单ID或链接');
-                    return;
-                }
-                // 支持直接粘贴歌单链接
-                const idMatch = pid.match(/playlist\?id=(\d+)/);
-                if (idMatch) pid = idMatch[1];
-                $.get('/Playlist', { id: pid }, function(data) {
+            $('#playlist-btn').on('click', function () {
+                var pid = $('#playlist_id').val().trim();
+                if (!pid) { alert('请输入歌单ID或链接'); return; }
+                var m = pid.match(/playlist\?id=(\d+)/); if (m) pid = m[1];
+                $.get('/Playlist', { id: pid }, function (data) {
                     if (data.status === 200) {
-                        const pl = data.data.playlist;
+                        var pl = data.data.playlist;
                         $('#playlist-cover').attr('src', pl.coverImgUrl);
                         $('#playlist-name').text(pl.name);
                         $('#playlist-creator').text('by ' + pl.creator);
                         $('#playlist-desc').text(pl.description || '');
                         $('#playlist-count').text(pl.trackCount);
                         $('#playlist-tracks').empty();
-                        pl.tracks.forEach(function(song, idx) {
-                            const item = `<li class="list-group-item d-flex justify-content-between align-items-center">
-                                <div>
-                                    <img src="${song.picUrl}" alt="cover" style="width:32px;height:32px;object-fit:cover;border-radius:4px;margin-right:8px;">
-                                    <strong class="playlist-title">${idx+1}. ${song.name}</strong> - <span>${song.artists}</span> <span class="text-muted">[${song.album}]</span>
-                                </div>
-                                <div>
-                                    <button class="btn btn-sm btn-outline-primary select-song me-2" data-id="${song.id}" data-name="${song.name}">解析</button>
-                                    <button class="btn btn-sm btn-success download-song" data-id="${song.id}" data-name="${song.name}">下载</button>
-                                </div>
-                            </li>`;
-                            $('#playlist-tracks').append(item);
-                        });
+                        pl.tracks.forEach(function (s, i) { $('#playlist-tracks').append(renderTrack(s, i)); });
                         $('#playlist-result').removeClass('d-none');
                     } else {
                         $('#playlist-result').removeClass('d-none');
-                        $('#playlist-tracks').html('<li class="list-group-item">歌单解析失败：'+data.data.msg+'</li>');
+                        $('#playlist-tracks').html('<div class="empty-state">歌单解析失败</div>');
                     }
                 }, 'json');
             });
 
-            // 专辑解析
-            $(document).on('click', '#album-btn', function() {
-                let aid = $('#album_id').val().trim();
-                if (!aid) {
-                    alert('请输入专辑ID或链接');
-                    return;
-                }
-                // 支持直接粘贴专辑链接
-                const idMatch = aid.match(/album\?id=(\d+)/);
-                if (idMatch) aid = idMatch[1];
-                $.get('/Album', { id: aid }, function(data) {
+            $('#album-btn').on('click', function () {
+                var aid = $('#album_id').val().trim();
+                if (!aid) { alert('请输入专辑ID或链接'); return; }
+                var m = aid.match(/album\?id=(\d+)/); if (m) aid = m[1];
+                $.get('/Album', { id: aid }, function (data) {
                     if (data.status === 200) {
-                        const al = data.data.album;
+                        var al = data.data.album;
                         $('#album-cover').attr('src', al.coverImgUrl);
                         $('#album-name').text(al.name);
                         $('#album-artist').text(al.artist);
                         $('#album-desc').text(al.description || '');
                         $('#album-count').text(al.songs.length);
                         $('#album-tracks').empty();
-                        al.songs.forEach(function(song, idx) {
-                            const item = `<li class="list-group-item d-flex justify-content-between align-items-center">
-                                <div>
-                                    <img src="${song.picUrl}" alt="cover" style="width:32px;height:32px;object-fit:cover;border-radius:4px;margin-right:8px;">
-                                    <strong class="playlist-title">${idx+1}. ${song.name}</strong> - <span>${song.artists}</span> <span class="text-muted">[${song.album}]</span>
-                                </div>
-                                <div>
-                                    <button class="btn btn-sm btn-outline-primary select-song me-2" data-id="${song.id}" data-name="${song.name}">解析</button>
-                                    <button class="btn btn-sm btn-success download-song" data-id="${song.id}" data-name="${song.name}">下载</button>
-                                </div>
-                            </li>`;
-                            $('#album-tracks').append(item);
-                        });
+                        al.songs.forEach(function (s, i) { $('#album-tracks').append(renderTrack(s, i)); });
                         $('#album-result').removeClass('d-none');
                     } else {
                         $('#album-result').removeClass('d-none');
-                        $('#album-tracks').html('<li class="list-group-item">专辑解析失败：'+data.data.msg+'</li>');
+                        $('#album-tracks').html('<div class="empty-state">专辑解析失败</div>');
                     }
                 }, 'json');
             });
 
-            // 音乐下载功能
-            $('#download-btn').on('click', function() {
-                const musicId = $('#download_id').val().trim();
-                const quality = $('#download_quality').val();
-                
-                if (!musicId) {
-                    alert('请输入音乐ID或URL');
-                    return;
-                }
-                
-                // 提取ID（支持URL格式）
-                let processedId = musicId;
-                const idMatch = musicId.match(/song\?id=(\d+)/);
-                if (idMatch) {
-                    processedId = idMatch[1];
-                }
-                
-                // 显示进度条
+            $('#show-big-pic').on('click', function () {
+                $('#big-pic-img').attr('src', $(this).data('pic'));
+                $('#bigPicModal').addClass('active');
+            });
+            $('#modal-close, #bigPicModal').on('click', function (e) {
+                if (e.target === this) $('#bigPicModal').removeClass('active');
+            });
+
+            $('#download-btn').on('click', function () {
+                var id = $('#download_id').val().trim(), q = $('#download-quality-select').attr('data-value');
+                if (!id) { alert('请输入音乐ID或链接'); return; }
+                var m = id.match(/song\?id=(\d+)/); if (m) id = m[1];
                 $('#download-progress').removeClass('d-none');
                 $('#download-btn').prop('disabled', true).text('下载中...');
-                
-                // 使用XMLHttpRequest来处理下载并获取响应头
-                const xhr = new XMLHttpRequest();
+                var xhr = new XMLHttpRequest();
                 xhr.open('POST', '/Download', true);
                 xhr.setRequestHeader('Content-Type', 'application/x-www-form-urlencoded');
                 xhr.responseType = 'blob';
-                
-                xhr.onload = function() {
+                xhr.onload = function () {
                     if (xhr.status === 200) {
-                        // 获取自定义响应头
-                        const downloadMessage = xhr.getResponseHeader('X-Download-Message');
-                        const encodedFilename = xhr.getResponseHeader('X-Download-Filename');
-                        const filename = encodedFilename ? decodeURIComponent(encodedFilename) : 'music.flac';
-                        
-                        // 创建下载链接
-                        const blob = xhr.response;
-                        const url = window.URL.createObjectURL(blob);
-                        const a = document.createElement('a');
-                        a.href = url;
-                        a.download = filename || 'music.flac';
-                        document.body.appendChild(a);
-                        a.click();
-                        document.body.removeChild(a);
+                        var fn = xhr.getResponseHeader('X-Download-Filename');
+                        var filename = fn ? decodeURIComponent(fn) : 'music.flac';
+                        var url = window.URL.createObjectURL(xhr.response);
+                        var a = document.createElement('a');
+                        a.href = url; a.download = filename;
+                        document.body.appendChild(a); a.click(); document.body.removeChild(a);
                         window.URL.revokeObjectURL(url);
-                        
-                        // 显示完成提示
-                        alert('✅ 音乐文件下载完成！');
-                        console.log(`下载完成: ${filename}`);
-                        if (downloadMessage) {
-                            console.log(`服务器消息: ${downloadMessage}`);
-                        }
-                    } else {
-                        alert('下载失败，请重试');
-                    }
-                    
-                    // 重置按钮状态
+                        alert('下载完成');
+                    } else { alert('下载失败'); }
                     $('#download-progress').addClass('d-none');
-                    $('#download-btn').prop('disabled', false).text('下载音乐');
+                    $('#download-btn').prop('disabled', false).text('下载');
                 };
-                
-                xhr.onerror = function() {
-                    alert('下载出错，请重试');
-                    $('#download-progress').addClass('d-none');
-                    $('#download-btn').prop('disabled', false).text('下载音乐');
+                xhr.onerror = function () {
+                    alert('下载出错'); $('#download-progress').addClass('d-none');
+                    $('#download-btn').prop('disabled', false).text('下载');
                 };
-                
-                // 发送请求
-                const formData = `id=${encodeURIComponent(processedId)}&quality=${encodeURIComponent(quality)}`;
-                xhr.send(formData);
+                xhr.send('id=' + encodeURIComponent(id) + '&quality=' + encodeURIComponent(q));
             });
 
-            // 列表中的下载按钮点击事件
-            // 下载按钮点击跳转到下载功能
-            $(document).on('click', '.download-song', function() {
-                const musicId = $(this).data('id');
-                const songName = $(this).data('name');
-                
-                if (!musicId) {
-                    alert('无法获取音乐ID');
-                    return;
-                }
-                
-                // 填充下载ID并跳转到下载功能区域
-                $('#download_id').val(musicId);
-                $('#mode-select').val('download').trigger('change');
-                $('html,body').animate({scrollTop: $('#main-form').offset().top}, 300);
+            $(document).on('click', '.download-song', function () {
+                $('#download_id').val($(this).data('id'));
+                switchPanel('download');
+                $('html,body').scrollTop(0);
+            });
+
+            function loadSidebarStats() {
+                $.get('/api/stats?' + Date.now(), function(d) {
+                    if (d.status === 200) {
+                        $('#sb-today').text(d.data.today_calls);
+                        $('#sb-total').text(d.data.total_calls);
+                    }
+                });
+            }
+            loadSidebarStats();
+            setInterval(loadSidebarStats, 15000);
+
+            function loadAnnouncement() {
+                $.get('/api/announcement?' + Date.now(), function(d) {
+                    if (d.status === 200 && d.data) {
+                        $('#announcement-title').text(d.data.title);
+                        $('#announcement-text').text(d.data.content);
+                        $('#announcement-date').text('发布于 ' + d.data.created_at);
+                        $('#announcement-panel').removeClass('d-none');
+                    } else {
+                        $('#announcement-panel').addClass('d-none');
+                    }
+                }).fail(function() {
+                    $('#announcement-panel').addClass('d-none');
+                });
+            }
+            loadAnnouncement();
+
+            function checkLoginStatus() {
+                $.get('/api/user/status?' + Date.now(), function(d) {
+                    var $status = $('#user-status');
+                    if (d.status === 200 && d.data.logged_in) {
+                        $status.addClass('logged-in');
+                        $status.find('.status-icon').text('✅');
+                        $status.find('.status-text').text('已登录: ' + d.data.username);
+                        $status.find('.login-link').remove();
+                        if (!$status.find('.logout-btn').length) {
+                            $status.append('<span class="logout-btn" id="logout-btn">退出</span>');
+                        }
+                    } else {
+                        $status.removeClass('logged-in');
+                        $status.find('.status-icon').text('🔒');
+                        $status.find('.status-text').text('未登录');
+                        $status.find('.logout-btn').remove();
+                        if (!$status.find('.login-link').length) {
+                            $status.append('<a href="/user" target="_blank" class="login-link">登录</a>');
+                        }
+                    }
+                }).fail(function() {
+                    var $status = $('#user-status');
+                    $status.removeClass('logged-in');
+                    $status.find('.status-icon').text('❓');
+                    $status.find('.status-text').text('状态未知');
+                });
+            }
+
+            checkLoginStatus();
+
+            $(document).on('click', '#logout-btn', function() {
+                $.post('/user/logout', function(d) {
+                    if (d.status === 200) {
+                        checkLoginStatus();
+                        alert('退出成功');
+                    }
+                });
+            });
+
+            $(document).on('click', '.custom-select-trigger', function(e) {
+                e.stopPropagation();
+                var $cs = $(this).closest('.custom-select');
+                var wasOpen = $cs.hasClass('open');
+                $('.custom-select.open').removeClass('open');
+                if (!wasOpen) $cs.addClass('open');
+            });
+
+            $(document).on('click', '.custom-select-option', function() {
+                var $opt = $(this);
+                var $cs = $opt.closest('.custom-select');
+                var val = $opt.data('value');
+                var txt = $opt.text();
+                $cs.find('.custom-select-option').removeClass('selected');
+                $opt.addClass('selected');
+                $cs.find('.custom-select-text').text(txt);
+                $cs.attr('data-value', val);
+                $cs.removeClass('open');
+            });
+
+            $(document).on('click', function() {
+                $('.custom-select.open').removeClass('open');
             });
         });
     </script>
 </body>
 </html>
-

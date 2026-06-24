@@ -1,0 +1,681 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>API Key 管理平台</title>
+    <style>
+        :root {
+            --c-bg: #fafafa;
+            --c-surface: #fff;
+            --c-border: #e8e8e8;
+            --c-text: #1a1a1a;
+            --c-text-secondary: #555;
+            --c-text-muted: #999;
+            --c-accent: #1a1a1a;
+            --c-accent-hover: #444;
+            --c-sidebar: #1a1a1a;
+            --c-sidebar-text: #ccc;
+            --c-sidebar-active: #fff;
+            --radius: 6px;
+            --transition: 0.15s ease;
+            --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            --sidebar-w: 220px;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: var(--font);
+            background: var(--c-bg);
+            color: var(--c-text);
+            min-height: 100vh;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        .header {
+            background: var(--c-sidebar);
+            padding: 16px 24px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .header .logo {
+            font-size: 20px;
+            font-weight: 700;
+            color: #fff;
+        }
+
+        .header .nav {
+            display: flex;
+            gap: 8px;
+        }
+
+        .header .nav a {
+            color: #ccc;
+            text-decoration: none;
+            padding: 8px 16px;
+            border-radius: var(--radius);
+            font-size: 13px;
+            font-weight: 500;
+            transition: all var(--transition);
+        }
+
+        .header .nav a:hover {
+            background: rgba(255,255,255,0.1);
+            color: #fff;
+        }
+
+        .header .nav a.active {
+            background: rgba(255,255,255,0.15);
+            color: #fff;
+        }
+
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 40px 24px;
+        }
+
+        .hero {
+            text-align: center;
+            padding: 40px 0;
+        }
+
+        .hero h1 {
+            font-size: 28px;
+            font-weight: 700;
+            margin-bottom: 12px;
+        }
+
+        .hero p {
+            font-size: 14px;
+            color: var(--c-text-muted);
+            margin-bottom: 24px;
+        }
+
+        .hero-buttons {
+            display: flex;
+            gap: 12px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 10px 24px;
+            font-size: 14px;
+            font-weight: 600;
+            font-family: var(--font);
+            border: 1px solid transparent;
+            border-radius: var(--radius);
+            cursor: pointer;
+            transition: all var(--transition);
+            gap: 8px;
+        }
+
+        .btn-dark {
+            background: var(--c-accent);
+            color: #fff;
+        }
+
+        .btn-dark:hover { background: var(--c-accent-hover); }
+
+        .btn-outline {
+            background: #fff;
+            color: var(--c-text);
+            border-color: var(--c-border);
+        }
+
+        .btn-outline:hover { background: #f5f5f5; border-color: #ccc; }
+
+        .features {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+            gap: 16px;
+            margin: 40px 0;
+        }
+
+        .feature-card {
+            background: var(--c-surface);
+            border: 1px solid var(--c-border);
+            border-radius: 8px;
+            padding: 24px;
+        }
+
+        .feature-icon {
+            width: 40px;
+            height: 40px;
+            border-radius: 6px;
+            background: #f0f0f0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 16px;
+        }
+
+        .feature-card h3 {
+            font-size: 16px;
+            font-weight: 600;
+            margin-bottom: 8px;
+        }
+
+        .feature-card p {
+            color: var(--c-text-muted);
+            font-size: 13px;
+            line-height: 1.6;
+        }
+
+        .stats-bar {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+            gap: 16px;
+            margin: 40px 0;
+            padding: 24px;
+            background: var(--c-surface);
+            border: 1px solid var(--c-border);
+            border-radius: 8px;
+        }
+
+        .stat-item {
+            text-align: center;
+        }
+
+        .stat-value {
+            font-size: 32px;
+            font-weight: 700;
+            margin-bottom: 4px;
+        }
+
+        .stat-label {
+            color: var(--c-text-muted);
+            font-size: 12px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .footer {
+            text-align: center;
+            padding: 28px 40px;
+            font-size: 12px;
+            color: var(--c-text-muted);
+            line-height: 1.8;
+            border-top: 1px solid var(--c-border);
+        }
+
+        .footer-row {
+            font-size: 12px;
+            color: var(--c-text-muted);
+        }
+
+        .footer-links {
+            margin-top: 8px;
+            font-size: 14px;
+            color: var(--c-text-secondary);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+        }
+
+        .footer-links span {
+            color: var(--c-text-muted);
+        }
+
+        .footer-links a {
+            font-size: 14px;
+            font-weight: 500;
+            color: var(--c-text-muted);
+            text-decoration: none;
+            transition: color 0.35s ease, letter-spacing 0.35s ease;
+            position: relative;
+        }
+
+        .footer-links a::after {
+            content: '';
+            position: absolute;
+            left: 0;
+            bottom: -2px;
+            width: 0;
+            height: 1px;
+            background: var(--c-text);
+            transition: width 0.35s ease;
+        }
+
+        .footer-links a:hover {
+            color: var(--c-text);
+            letter-spacing: 0.5px;
+        }
+
+        .footer-links a:hover::after {
+            width: 100%;
+        }
+
+        .link-sep {
+            color: var(--c-border);
+            font-size: 13px;
+        }
+
+        /* Modal */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.45);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal-overlay.active { display: flex; }
+
+        .modal-dialog {
+            background: #fff;
+            border-radius: 8px;
+            max-width: 420px;
+            width: 90%;
+            box-shadow: 0 12px 40px rgba(0,0,0,0.2);
+            overflow: hidden;
+        }
+
+        .modal-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 14px 18px;
+            border-bottom: 1px solid var(--c-border);
+            font-size: 15px;
+            font-weight: 600;
+        }
+
+        .modal-close {
+            background: none;
+            border: none;
+            font-size: 20px;
+            cursor: pointer;
+            color: #999;
+            padding: 0;
+            line-height: 1;
+        }
+
+        .modal-close:hover { color: #333; }
+
+        .modal-body { padding: 20px; }
+
+        .modal-subtitle {
+            font-size: 12px;
+            color: var(--c-text-muted);
+            margin-bottom: 16px;
+        }
+
+        .form-group {
+            margin-bottom: 16px;
+        }
+
+        .form-group label {
+            display: block;
+            font-size: 11px;
+            font-weight: 600;
+            color: var(--c-text-muted);
+            margin-bottom: 6px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .form-group input {
+            width: 100%;
+            padding: 9px 12px;
+            font-size: 14px;
+            font-family: var(--font);
+            border: 1px solid var(--c-border);
+            border-radius: var(--radius);
+            background: var(--c-surface);
+            color: var(--c-text);
+            outline: none;
+            transition: border-color var(--transition), box-shadow var(--transition);
+        }
+
+        .form-group input:focus {
+            border-color: #999;
+            box-shadow: 0 0 0 2px rgba(0,0,0,0.04);
+        }
+
+        .form-actions {
+            display: flex;
+            gap: 10px;
+            margin-top: 16px;
+        }
+
+        .form-actions .btn {
+            flex: 1;
+        }
+
+        .message {
+            padding: 12px 14px;
+            border-radius: var(--radius);
+            margin-top: 12px;
+            font-size: 13px;
+            display: none;
+        }
+
+        .message.error {
+            background: #fff1f0;
+            color: #cf1322;
+            border: 1px solid #ffa39e;
+        }
+
+        .message.success {
+            background: #f6ffed;
+            color: #389e0d;
+            border: 1px solid #b7eb8f;
+        }
+
+        .form-toggle {
+            text-align: center;
+            margin-top: 12px;
+            font-size: 13px;
+            color: var(--c-text-muted);
+        }
+
+        .form-toggle a {
+            color: var(--c-text);
+            text-decoration: underline;
+            cursor: pointer;
+        }
+
+        .status-indicator {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 14px;
+            background: #f6ffed;
+            border: 1px solid #b7eb8f;
+            border-radius: 4px;
+            font-size: 13px;
+            color: #389e0d;
+            margin-bottom: 24px;
+        }
+
+        .status-indicator svg {
+            width: 12px;
+            height: 12px;
+            fill: #389e0d;
+        }
+
+        .d-none { display: none !important; }
+
+        @media (max-width: 768px) {
+            .container { padding: 24px 16px; }
+            .hero h1 { font-size: 22px; }
+            .features { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <div class="logo">MusicAPI</div>
+        <div class="nav">
+            <a href="/user" class="active">首页</a>
+            <a href="/user/dashboard" id="dashboard-link" style="display:none;">控制台</a>
+            <a href="#" id="login-link">登录</a>
+        </div>
+    </div>
+
+    <div class="container">
+        <div class="hero">
+            <h1>免费申请 API Key</h1>
+            <p>简单快速申请，获取网易云音乐数据，助力你的项目</p>
+            <div class="status-indicator">
+                <svg viewBox="0 0 24 24" fill="currentColor">
+                    <circle cx="12" cy="12" r="10"/>
+                </svg>
+                API 服务正常运行中
+            </div>
+            <div class="hero-buttons">
+                <button class="btn btn-dark" id="register-btn">立即注册</button>
+                <button class="btn btn-outline" id="login-btn">登录账号</button>
+            </div>
+        </div>
+
+        <div class="features">
+            <div class="feature-card">
+                <div class="feature-icon">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>
+                    </svg>
+                </div>
+                <h3>快速申请</h3>
+                <p>免费申请 API Key，无需复杂流程，即刻开始使用</p>
+            </div>
+            <div class="feature-card">
+                <div class="feature-icon">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <rect x="1" y="1" width="22" height="14" rx="2" ry="2"/>
+                        <line x1="1" y1="20" x2="23" y2="20"/>
+                        <line x1="16" y1="6" x2="16" y2="20"/>
+                        <line x1="8" y1="6" x2="8" y2="20"/>
+                    </svg>
+                </div>
+                <h3>用量统计</h3>
+                <p>实时查看 API 调用次数和使用情况，数据一目了然</p>
+            </div>
+            <div class="feature-card">
+                <div class="feature-icon">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+                        <path d="M12 12a2 2 0 0 0 0-4 2 2 0 0 0 0 4z"/>
+                    </svg>
+                </div>
+                <h3>安全可靠</h3>
+                <p>安全的 API Key 管理，随时重置和删除，保护你的数据安全</p>
+            </div>
+        </div>
+
+        <div class="stats-bar d-none" id="stats-bar">
+            <div class="stat-item">
+                <div class="stat-value" id="stat-calls">-</div>
+                <div class="stat-label">总调用次数</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-value" id="stat-users">-</div>
+                <div class="stat-label">注册用户</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-value" id="stat-today">-</div>
+                <div class="stat-label">今日调用</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="footer">
+        <div class="footer-row">&copy; 2026 MusicAPI &middot; All rights reserved &middot; Designed by Rrvenn. &nbsp; 辽 ICP 备 2025067306 号</div>
+        <div class="footer-links">
+            友链：
+            <a href="https://blog.rrvenn.cn" target="_blank">Rrvenn blog</a>
+            <span class="link-sep">|</span>
+            <a href="https://xm.rrvenn.cn" target="_blank">XM</a>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="auth-modal">
+        <div class="modal-dialog">
+            <div class="modal-header">
+                <span id="auth-title">登录</span>
+                <button class="modal-close" id="close-auth">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="modal-subtitle" id="auth-subtitle">欢迎回来，请登录您的账户</div>
+                <form id="auth-form" novalidate>
+                    <div class="form-group">
+                        <label>用户名</label>
+                        <input type="text" id="auth-username" placeholder="请输入用户名">
+                    </div>
+                    <div class="form-group d-none" id="email-group">
+                        <label>邮箱</label>
+                        <input type="email" id="auth-email" placeholder="请输入邮箱">
+                    </div>
+                    <div class="form-group">
+                        <label>密码</label>
+                        <input type="password" id="auth-password" placeholder="请输入密码">
+                    </div>
+                    <div class="form-actions">
+                        <button type="submit" class="btn btn-dark" id="auth-submit">登录</button>
+                    </div>
+                </form>
+                <div class="message" id="auth-message"></div>
+                <div class="form-toggle">
+                    <span id="auth-toggle-text">还没有账号？</span>
+                    <a id="toggle-register">立即注册</a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://mirrors.sustech.edu.cn/cdnjs/ajax/libs/jquery/3.7.1/jquery.min.js"></script>
+    <script>
+        let isLoginMode = true;
+        let currentUser = null;
+
+        $(function () {
+            checkAuth();
+            setupEvents();
+            loadStats();
+        });
+
+        function checkAuth() {
+            $.ajax({
+                url: '/user/me',
+                type: 'GET',
+                xhrFields: {
+                    withCredentials: true
+                },
+                success: function(res) {
+                    if (res.status === 200) {
+                        currentUser = res.data;
+                        updateUI();
+                    }
+                }
+            }).fail(function() {});
+        }
+
+        function updateUI() {
+            if (currentUser) {
+                $('#login-link').text(currentUser.username);
+                $('#dashboard-link').show();
+                $('#login-btn').hide();
+                $('#register-btn').text('进入控制台').off('click').on('click', function() {
+                    window.location.href = '/user/dashboard';
+                });
+            }
+        }
+
+        function setupEvents() {
+            $('#login-btn, #login-link').on('click', function(e) {
+                e.preventDefault();
+                showAuthModal(true);
+            });
+            $('#register-btn').on('click', function(e) {
+                e.preventDefault();
+                if (currentUser) {
+                    window.location.href = '/user/dashboard';
+                } else {
+                    showAuthModal(false);
+                }
+            });
+            $('#close-auth').on('click', function() {
+                $('#auth-modal').removeClass('active');
+            });
+            $('#auth-modal').on('click', function(e) {
+                if (e.target === this) {
+                    $(this).removeClass('active');
+                }
+            });
+            $('#auth-form').on('submit', function(e) {
+                e.preventDefault();
+                handleAuth();
+            });
+            $('#toggle-register').on('click', function(e) {
+                e.preventDefault();
+                showAuthModal(!isLoginMode);
+            });
+        }
+
+        function showAuthModal(login) {
+            isLoginMode = login;
+            $('#auth-title').text(login ? '登录' : '注册');
+            $('#auth-subtitle').text(login ? '欢迎回来，请登录您的账户' : '创建新账户，开启 API 之旅');
+            $('#email-group').toggleClass('d-none', login);
+            $('#auth-submit').text(login ? '登录' : '注册');
+            $('#auth-toggle-text').text(login ? '还没有账号？' : '已有账号？');
+            $('#toggle-register').text(login ? '立即注册' : '立即登录');
+            $('#auth-modal').addClass('active');
+            $('#auth-message').hide();
+            $('#auth-username').val('');
+            $('#auth-email').val('');
+            $('#auth-password').val('');
+        }
+
+        function handleAuth() {
+            const username = $('#auth-username').val();
+            const email = $('#auth-email').val();
+            const password = $('#auth-password').val();
+            const url = isLoginMode ? '/user/login' : '/user/register';
+            const data = isLoginMode ? { username, password } : { username, email, password };
+
+            $('#auth-message').removeClass('error success').text('处理中...').show();
+
+            console.log('Sending auth request to:', url);
+            console.log('Data:', data);
+
+            $.ajax({
+                url: url,
+                type: 'POST',
+                contentType: 'application/json',
+                data: JSON.stringify(data),
+                xhrFields: {
+                    withCredentials: true
+                },
+                success: function(res) {
+                    console.log('Auth response:', res);
+                    if (res.status === 200) {
+                        $('#auth-message').removeClass('error').addClass('success')
+                            .text(isLoginMode ? '登录成功！正在跳转...' : '注册成功！正在跳转...')
+                            .show();
+                        setTimeout(function() {
+                            window.location.href = '/user/dashboard';
+                        }, 1500);
+                    } else {
+                        $('#auth-message').removeClass('success').addClass('error')
+                            .text(res.message || '请求失败')
+                            .show();
+                    }
+                },
+                error: function(xhr) {
+                    console.error('Auth error:', xhr);
+                    console.log('Response:', xhr.responseText);
+                    const err = xhr.responseJSON?.message || '请求失败';
+                    $('#auth-message').removeClass('success').addClass('error')
+                        .text(err)
+                        .show();
+                }
+            });
+
+            return false;
+        }
+
+        function loadStats() {
+            $.get('/api/stats', function(res) {
+                if (res.status === 200) {
+                    $('#stat-calls').text(res.data.total_calls?.toLocaleString() || '-');
+                    $('#stat-users').text(res.data.total_users?.toLocaleString() || '-');
+                    $('#stat-today').text(res.data.today_calls?.toLocaleString() || '-');
+                    $('#stats-bar').removeClass('d-none');
+                }
+            }).fail(function() {});
+        }
+    </script>
+</body>
+</html>

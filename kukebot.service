@@ -1,0 +1,16 @@
+[Unit]
+Description=KukeChat Music Bot Service
+After=network.target
+
+[Service]
+Type=simple
+User=root
+WorkingDirectory=/www/wwwroot/MusicAPI
+ExecStart=/usr/bin/python3 /www/wwwroot/MusicAPI/kukebot.py
+Restart=always
+RestartSec=10
+StandardOutput=append:/www/wwwroot/MusicAPI/kukebot.log
+StandardError=append:/www/wwwroot/MusicAPI/kukebot.log
+
+[Install]
+WantedBy=multi-user.target
